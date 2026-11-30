@@ -3,16 +3,22 @@
 Route a packet through a Starlink style mesh, land it by laser, watch every active
 satellite move on its real orbit, and see who owns the ground stations underneath.
 
-Five views: Starlink mesh, Laser ground network, Every active satellite,
-Ground station companies, and Launch pads and reentry. The Cooper Labs view is
-built but held back, shown in the nav as coming soon.
+Seven views: Starlink mesh, Laser ground network, Every active satellite,
+Ground station companies, Launch pads, Reentry and recovery, and Launch cost.
+The Cooper Labs view is built but held back, shown in the nav as coming soon.
 
-Each view can be linked to directly: add #starlink, #laser, #sky, #companies or
-#launch to the address.
+Each view can be linked to directly: add #starlink, #laser, #sky, #companies,
+#launch, #reentry or #cost to the address.
 
-The launch view is a hand compiled table, not a feed: 27 orbital launch sites
-with their 2025 launch counts, 13 recovery areas including Point Nemo, and 23
-rockets with the best public price for each. Every figure says how good it is.
+The last three are hand compiled tables, not feeds: 27 orbital launch sites with
+their 2025 launch counts, 13 recovery areas including Point Nemo, and a chart of
+dollars a kilogram to low orbit for nine providers from 2016 to now. Every
+figure says how good it is, and the cost chart is list prices divided by
+headline payload, which is not what anyone actually pays.
+
+Launch cost is the one view that draws a chart instead of a map. It sets
+chart:true, which hides the zoom control, turns off panning and paints the
+canvas itself.
 
 Static site. No build step, no backend, no API keys.
 

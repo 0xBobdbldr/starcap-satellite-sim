@@ -27,6 +27,8 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:Verdana,Genev
 .navbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .navbtn[disabled]{color:var(--muted);border-style:dashed;cursor:default}
 .navbtn[disabled] strong{color:var(--muted)}
+.backlink{flex:0 0 auto;align-self:flex-start;display:inline-block;border:1px solid var(--ink);background:var(--panel);color:var(--ink);text-decoration:none;font-size:.9rem;padding:5px 9px;margin:0 0 4px}
+.backlink:hover,.backlink:focus-visible{background:var(--ink);color:var(--panel)}
 h1,h2,.num,.tool,.readout b{font-family:Verdana,Geneva,sans-serif}
 h1{font-size:19px;line-height:1.25;margin:0 0 6px;font-weight:bold;letter-spacing:0}
 .dek{margin:0 0 14px;color:var(--muted);max-width:62ch}
@@ -179,12 +181,15 @@ button.plain{font:inherit;font-weight:600;color:var(--ink);background:transparen
 <div class="wrap">
  <div class="shell">
   <nav class="side" aria-label="Choose a network">
+    <a class="backlink" href="/">&larr; Back to bobdbldr.xyz</a>
     <h2>Choose a network</h2>
     <button class="navbtn" data-mode="starlink" aria-current="page"><strong>Starlink mesh</strong><span>Radio to users, lasers in space, radio gateways</span></button>
     <button class="navbtn" data-mode="laser"><strong>Laser ground network</strong><span>Relay ring, optical ground stations, clouds</span></button>
     <button class="navbtn" data-mode="sky"><strong>Every active satellite</strong><span>Real orbits, and passes over our stations</span></button>
     <button class="navbtn" data-mode="companies"><strong>Ground station companies</strong><span>Who owns the dishes, and where they are</span></button>
-    <button class="navbtn" data-mode="launch"><strong>Launch pads and reentry</strong><span>Where rockets leave, where things come down, what it costs</span></button>
+    <button class="navbtn" data-mode="launch"><strong>Launch pads</strong><span>Every site that reached orbit, and what its latitude costs</span></button>
+    <button class="navbtn" data-mode="reentry"><strong>Reentry and recovery</strong><span>Where boosters, capsules and dead stations come down</span></button>
+    <button class="navbtn" data-mode="cost"><strong>Launch cost</strong><span>Dollars a kilogram to orbit, by provider, 2016 to now</span></button>
     <button class="navbtn" data-mode="cooper" disabled aria-disabled="true"><strong>Cooper Labs</strong><span>Coming soon</span></button>
   </nav>
   <main>
@@ -1004,9 +1009,11 @@ $("sidepanel").addEventListener("click",e=>{
     if(b.dataset.cosel!==undefined) coPick(+b.dataset.cosel);
     else if(b.dataset.coall!==undefined){CS.on.fill(b.dataset.coall==="1");coSide();}}
   else if(mode==="launch"){const b=e.target.closest("button");if(!b) return;
-    if(b.dataset.lpp!==undefined){LP.sel=+b.dataset.lpp;lpSide();lpList();}
-    else if(b.dataset.lpd!==undefined){LP.dsel=+b.dataset.lpd;lpSide();lpList();}
-    else if(b.dataset.lpv!==undefined){LP.vsel=+b.dataset.lpv;lpSide();lpList();}}
+    if(b.dataset.lpp!==undefined){LP.sel=+b.dataset.lpp;lpSide();lpList();}}
+  else if(mode==="reentry"){const b=e.target.closest("button");if(!b) return;
+    if(b.dataset.lpd!==undefined){RX.sel=+b.dataset.lpd;rxSide();rxList();}}
+  else if(mode==="cost"){const b=e.target.closest("button");if(!b) return;
+    if(b.dataset.cq!==undefined){CS2.sel=+b.dataset.cq;cqSide();cqList();}}
   else if(mode==="cooper"){const b=e.target.closest("button");if(!b) return;
     if(b.dataset.clsel!==undefined){CL.sel=+b.dataset.clsel;clSide();MODES.cooper.compute();}
     else if(b.dataset.clall!==undefined){CL.sites.forEach(s=>s.on=b.dataset.clall==="1");clSide();MODES.cooper.table();MODES.cooper.compute();}}});
@@ -1092,143 +1099,44 @@ const LP_PERKG=v=>v[2]>0?v[2]*1e6/v[3]:null;
 const LP_VFOR=name=>LP_VEH.filter(v=>v[5].split("|").indexOf(name)>=0);
 const LP_CHEAP=name=>{const a=LP_VFOR(name).map(LP_PERKG).filter(x=>x!==null);return a.length?Math.min.apply(null,a):null;};
 const LP_TOTAL=LP_PADS.reduce((a,p)=>a+p[6],0);
-const LP={tool:"pads",lastTool:"",sel:0,dsel:12,vsel:0,done:[],results:{},viewSet:false};
+const LP={sel:0,done:[],results:{},viewSet:false};
+const RX={sel:12,done:[],results:{}};
 function lpSide(){
-  const t=LP.tool;
-  if(t==="down"){
-    $("sidepanel").innerHTML=`<p class="big">${LP_DOWN.length} recovery areas</p><p>Click a name to read what comes down there.</p><div class="rows">`+
-      LP_DOWN.map((d,i)=>`<div class="strow ${i===LP.dsel?"sel":""}"><span class="sw" style="background:${d[1]==="grave"?"#000":d[1]==="pad"?"#c2452d":d[1]==="land"?"#d98a1f":"#1f6f8b"}"></span><button class="conm" data-lpd="${i}" title="${d[0]}">${d[0]}</button></div>`).join("")+`</div>`;
-    return;
-  }
-  if(t==="cost"){
-    const rows=LP_VEH.map((v,i)=>[i,LP_PERKG(v)]).sort((a,b)=>(a[1]===null)-(b[1]===null)||a[1]-b[1]);
-    $("sidepanel").innerHTML=`<p class="big">${LP_VEH.length} rockets</p><p>Sorted by price for each kilogram to low orbit. Click one to see where it flies from.</p><div class="rows">`+
-      rows.map(r=>{const v=LP_VEH[r[0]];return `<div class="strow ${r[0]===LP.vsel?"sel":""}"><button class="conm" data-lpv="${r[0]}" title="${v[0]}">${v[0]}</button><span class="ct">${r[1]===null?"n/a":"$"+Math.round(r[1]).toLocaleString("en")}</span></div>`;}).join("")+`</div>`;
-    return;
-  }
   const order=LP_PADS.map((p,i)=>i).sort((a,b)=>LP_PADS[b][6]-LP_PADS[a][6]);
   $("sidepanel").innerHTML=`<p class="big">${LP_PADS.length} sites, ${LP_TOTAL} launches</p><p>Orbital launch attempts in 2025, by site. Click a name to read it.</p><div class="rows">`+
     order.map(i=>{const p=LP_PADS[i];return `<div class="strow ${i===LP.sel?"sel":""}"><span class="sw" style="background:${LP_GCOL[p[1]]}"></span><button class="conm" data-lpp="${i}" title="${p[0]}">${p[0]}</button><span class="ct">${p[6]}</span></div>`;}).join("")+`</div>`;
 }
 function lpList(){
-  const m=$("missions"),t=LP.tool;
-  if(t==="cost"){
-    $("mh").textContent="What a kilogram to low orbit costs";
-    m.className="scorelist";
-    const rows=LP_VEH.map((v,i)=>[i,LP_PERKG(v)]).sort((a,b)=>(a[1]===null)-(b[1]===null)||a[1]-b[1]);
-    m.innerHTML=`<li><span>Rocket</span><span>Operator</span><span>Per launch</span><span>To low orbit</span><span>Per kilogram</span></li>`+
-      rows.map(r=>{const v=LP_VEH[r[0]];return `<li class="${r[0]===LP.vsel?"":"off"}"><b>${v[0]}</b><span>${v[1]}</span><span>${v[2]?"$"+v[2]+"m":"not published"}</span><span>${v[3].toLocaleString("en")} kg</span><span>${r[1]===null?"not published":"$"+Math.round(r[1]).toLocaleString("en")}</span></li>`;}).join("");
-    return;
-  }
-  if(t==="down"){
-    $("mh").textContent="Where it comes down";
-    m.className="scorelist";
-    m.innerHTML=`<li><span>Place</span><span>What lands there</span><span>Kind</span><span></span><span></span></li>`+
-      LP_DOWN.map((d,i)=>`<li class="${i===LP.dsel?"":"off"}"><b>${d[0]}</b><span>${d[5]}</span><span>${d[1]==="pad"?"Flown back to a pad":d[1]==="land"?"Parachute onto land":d[1]==="grave"?"Aimed at on purpose":"Sea landing or splashdown"}</span><span></span><span></span></li>`).join("");
-    return;
-  }
-  $("mh").textContent="Every site that reached orbit in 2025";
-  m.className="scorelist";
+  const m=$("missions");m.className="scorelist";
   const order=LP_PADS.map((p,i)=>i).sort((a,b)=>LP_PADS[b][6]-LP_PADS[a][6]);
   m.innerHTML=`<li><span>Site</span><span>Rockets</span><span>Launches</span><span>Latitude</span><span>Lowest orbit it can reach</span></li>`+
     order.map(i=>{const p=LP_PADS[i];return `<li class="${i===LP.sel?"":"off"}"><b>${p[0]}</b><span>${p[5]}</span><span>${p[6]}</span><span>${Math.abs(p[2]).toFixed(1)}&deg;${p[2]<0?"S":"N"}</span><span>${Math.abs(p[2]).toFixed(0)}&deg; inclination</span></li>`;}).join("");
 }
 MODES.launch={
-  title:"Where rockets leave and where things come back",
-  dek:"Every site that reached orbit in 2025, the places boosters and capsules come down, and what a kilogram costs from each rocket. A pad can only reach orbits at least as steep as its own latitude, which is why the map looks the way it does.",
-  tools:[["pads","Pads up","Click the map to pick the nearest launch site."],["down","Where they come down","Click the map to pick the nearest recovery area."],["cost","Cost","Click the map to pick the nearest launch site."]],
-  controls:()=>"",static:false,side:true,hideDest:true,hideSpeed:true,
+  title:"Where rockets leave from",
+  dek:"Every site that reached orbit in 2025, sized by how often. A pad cannot reach an orbit tilted less than its own latitude without spending fuel to turn, which is most of why the map looks the way it does.",
+  tools:[],controls:()=>"",static:false,hideBar:true,side:true,hint:"Click the map to pick the nearest launch site.",
   labels:["Sites that reached orbit","Launch attempts in 2025","Busiest site","Share from the top three"],
-  legend:``,
+  legend:`<span>Colours follow the country that runs the site.</span><span>Bigger circle: more launches in 2025</span><span><i style="border-color:var(--ink);border-top-style:dashed"></i>The lowest orbit the site you picked can reach</span>`,
   listTitle:"Every site that reached orbit in 2025",traceTitle:"Site",stepsTitle:"What the map is telling you",caveatsTitle:"What this leaves out",
   steps:`<li><strong>Latitude sets the floor.</strong> A rocket cannot reach an orbit tilted less than the latitude it left from without burning fuel to turn. Kourou at 5 degrees north is the best placed working site on Earth, and that is most of why Europe launches from South America.</li>
    <li><strong>You launch over water, or over nobody.</strong> Spent stages fall. Cape Canaveral goes east over the Atlantic, Vandenberg south over the Pacific, Israel west over the Mediterranean against the spin because east is Jordan, and China's inland sites drop boosters on farmland.</li>
-   <li><strong>Coming back is now worth more than the pad.</strong> Most Falcon 9 boosters land on a ship a few hundred kilometres downrange, because the fuel to fly home is payload you could have sold.</li>
-   <li><strong>Price per kilogram, not price per launch.</strong> A small rocket is cheaper to buy and far more expensive per kilogram. That gap is the whole argument for rideshare.</li>`,
-  caveats:`<p class="small">Launch counts are orbital attempts in calendar year 2025 from public launch logs, rounded and grouped by site rather than by pad, so a site with four complexes shows one number. Suborbital flights, test flights that did not aim for orbit and failed launches that never left the pad are not counted.</p><p class="small">Prices are the best public figure for each rocket and the column beside each one says how good that figure is. Published list prices are real; Chinese and Russian prices are estimates, because neither sells on an open market. Starship has no published price. Payload to low orbit is the headline number, usually expendable, so it flatters the per kilogram figure for every reusable rocket. Recovery areas are drawn as rough boxes, not as the exact cleared zones in the notices to mariners.</p>`,
+   <li><strong>Three countries own the cadence.</strong> The top three sites alone carry half of everything that flew in 2025.</li>
+   <li><strong>New pads are a licence problem, not an engineering one.</strong> SaxaVord and Alcantara are built and licensed and have still never put anything in orbit.</li>`,
+  caveats:`<p class="small">Launch counts are orbital attempts in calendar year 2025 from public launch logs, rounded and grouped by site rather than by pad, so a site with four complexes shows one number. Suborbital flights, test flights that did not aim for orbit and failed launches that never left the pad are not counted. This is a hand compiled table, not a live feed.</p><p class="small">The latitude rule is the simple version. A rocket can and does dog leg to reach a lower inclination, and India does exactly that around Sri Lanka, but it pays for the turn in payload.</p>`,
   state:LP,
-  tick(){},onControl(){},
-  reset(){LP.sel=0;LP.dsel=12;LP.vsel=0;lpSide();lpList();},
-  act(x,y,lat,lon){
-    if(LP.tool==="down"){let b=0,bd=1e9;LP_DOWN.forEach((d,i)=>{const dd=(d[2]-lat)*(d[2]-lat)+(d[3]-lon)*(d[3]-lon);if(dd<bd){bd=dd;b=i;}});LP.dsel=b;}
-    else{let b=0,bd=1e9;LP_PADS.forEach((p,i)=>{const dd=(p[2]-lat)*(p[2]-lat)+(p[3]-lon)*(p[3]-lon);if(dd<bd){bd=dd;b=i;}});LP.sel=b;}
-    lpSide();lpList();
-  },
-  renderList(){
-    if(!LP.viewSet){LP.viewSet=true;VIEW.z=1;VIEW.x=0;VIEW.y=0;viewClamp();}
-    lpSide();lpList();
-  },
+  tick(){},onControl(){},reset(){LP.sel=0;lpSide();lpList();},
+  act(x,y,lat,lon){let b=0,bd=1e9;LP_PADS.forEach((p,i)=>{const dd=(p[2]-lat)*(p[2]-lat)+(p[3]-lon)*(p[3]-lon);if(dd<bd){bd=dd;b=i;}});LP.sel=b;lpSide();lpList();},
+  renderList(){if(!LP.viewSet){LP.viewSet=true;VIEW.z=1;VIEW.x=0;VIEW.y=0;viewClamp();}lpSide();lpList();},
   compute(){
-    if(LP.tool!==LP.lastTool){LP.lastTool=LP.tool;lpSide();lpList();
-      $("legend").innerHTML=LP.tool==="down"
-        ? `<span><i style="border-color:#c2452d"></i>Flown back to a pad</span><span><i style="border-color:#1f6f8b;border-top-style:dashed"></i>Sea landing or splashdown area</span><span><i style="border-color:#d98a1f"></i>Parachute onto land</span><span><i style="border-color:var(--ink)"></i>Point Nemo</span>`
-        : LP.tool==="cost"
-        ? `<span>Darker is cheaper for each kilogram to low orbit.</span><span><i style="border-color:var(--ink)"></i>Sites flying the rocket you picked</span><span><i style="border-color:var(--muted)"></i>Hollow: no public price</span>`
-        : `<span>Colours follow the country that runs the site.</span><span>Bigger circle: more launches in 2025</span><span><i style="border-color:var(--ink);border-top-style:dashed"></i>The lowest orbit the site you picked can reach</span>`;
-      $("th").textContent=LP.tool==="cost"?"Rocket":LP.tool==="down"?"Recovery area":"Site";
-      for(let i=0;i<4;i++) $("l"+(i+1)).textContent=(LP.tool==="cost"
-        ? ["Rockets with a public price","Cheapest for each kilogram","Dearest for each kilogram","Falcon 9, for comparison"]
-        : LP.tool==="down"
-        ? ["Recovery areas tracked","Returned to a pad or caught","Sea landings and splashdowns","Point Nemo to the nearest land"]
-        : ["Sites that reached orbit","Launch attempts in 2025","Busiest site","Share from the top three"])[i];
-    }
-    $("trace").innerHTML="";
-    if(LP.tool==="cost"){
-      const priced=LP_VEH.filter(v=>v[2]>0),pk=priced.map(LP_PERKG).sort((a,b)=>a-b),v=LP_VEH[LP.vsel],f=LP_PERKG(LP_VEH[0]);
-      setReadout([priced.length,"$"+Math.round(pk[0]).toLocaleString("en"),"$"+Math.round(pk[pk.length-1]).toLocaleString("en"),"$"+Math.round(f).toLocaleString("en")]);
-      const per=LP_PERKG(v);
-      $("why").innerHTML=`<strong style="color:var(--ink)">${v[0]}, ${v[1]}.</strong> ${v[2]?"About $"+v[2]+"m a launch for up to "+v[3].toLocaleString("en")+" kg to low orbit, which is $"+Math.round(per).toLocaleString("en")+" a kilogram.":"No price published. It can carry about "+v[3].toLocaleString("en")+" kg to low orbit."}<br><br><strong style="color:var(--ink)">How good that number is.</strong> ${v[4].charAt(0).toUpperCase()+v[4].slice(1)}.<br><br><strong style="color:var(--ink)">Flies from.</strong> ${v[5].split("|").join(". ")}.`;
-      return;
-    }
-    if(LP.tool==="down"){
-      const d=LP_DOWN[LP.dsel];
-      setReadout([LP_DOWN.length,LP_DOWN.filter(x=>x[1]==="pad").length,LP_DOWN.filter(x=>x[1]==="sea").length,"2,690 km"]);
-      $("why").innerHTML=`<strong style="color:var(--ink)">${d[0]}.</strong> ${d[5]}`;
-      return;
-    }
     const p=LP_PADS[LP.sel],top=LP_PADS.slice().sort((a,b)=>b[6]-a[6]),share=Math.round((top[0][6]+top[1][6]+top[2][6])/LP_TOTAL*100);
     setReadout([LP_PADS.filter(x=>x[6]>0).length,LP_TOTAL,top[0][0].split(",")[0],share+"%"]);
-    const ch=LP_CHEAP(p[0]);
+    const ch=LP_CHEAP(p[0]);$("trace").innerHTML="";
     $("why").innerHTML=`<strong style="color:var(--ink)">${p[0]}.</strong> ${p[7]}<br><br><strong style="color:var(--ink)">Who runs it.</strong> ${p[4]}. Rockets: ${p[5]}.<br><br><strong style="color:var(--ink)">What its latitude costs.</strong> At ${Math.abs(p[2]).toFixed(1)} degrees it cannot reach an orbit tilted less than about ${Math.abs(p[2]).toFixed(0)} degrees without spending fuel to turn, so an equatorial satellite launched from here pays for the turn.${ch?" The cheapest ride from this site is about $"+Math.round(ch).toLocaleString("en")+" a kilogram to low orbit.":""}`;
   },
   draw(){
     drawBase();
-    const cy=la=>Y(Math.max(LAT_BOT+2,Math.min(LAT_TOP-1.5,la)));
-    if(LP.tool==="down"){
-      LP_DOWN.forEach((d,i)=>{
-        const x=X(d[3]),y=cy(d[2]),on=i===LP.dsel;
-        const col=d[1]==="grave"?colors.ink:d[1]==="pad"?"#c2452d":d[1]==="land"?"#d98a1f":"#1f6f8b";
-        if(d[4]>0){
-          const rx=Math.abs(X(d[3]+d[4])-x),ry=Math.abs(cy(d[2])-cy(d[2]+d[4]));
-          ctx.beginPath();ctx.ellipse(x,y,Math.max(4,rx),Math.max(3,ry),0,0,6.2832);
-          ctx.setLineDash(on?[]:[4,3]);ctx.strokeStyle=col;ctx.lineWidth=on?2:1;ctx.stroke();ctx.setLineDash([]);
-          ctx.globalAlpha=on?0.18:0.08;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;
-        }
-        const s=on?7:4.5;
-        ctx.beginPath();
-        if(d[1]==="grave"){ctx.moveTo(x-s,y-s);ctx.lineTo(x+s,y+s);ctx.moveTo(x+s,y-s);ctx.lineTo(x-s,y+s);ctx.strokeStyle=col;ctx.lineWidth=on?2.4:1.6;ctx.stroke();}
-        else if(d[1]==="pad"){ctx.rect(x-s*0.8,y-s*0.8,s*1.6,s*1.6);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=colors.panel;ctx.lineWidth=1;ctx.stroke();}
-        else if(d[1]==="land"){ctx.moveTo(x,y-s);ctx.lineTo(x+s,y+s*0.8);ctx.lineTo(x-s,y+s*0.8);ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=colors.panel;ctx.lineWidth=1;ctx.stroke();}
-        else{ctx.arc(x,y,s*0.75,0,6.2832);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=colors.panel;ctx.lineWidth=1;ctx.stroke();}
-        if(on){ctx.fillStyle=colors.ink;ctx.textAlign=d[3]>120?"right":"left";ctx.fillText(d[0],x+(d[3]>120?-11:11),y-9);ctx.textAlign="left";}
-      });
-      return;
-    }
-    if(LP.tool==="cost"){
-      const on=LP_VEH[LP.vsel][5].split("|");
-      const vals=LP_PADS.map(p=>LP_CHEAP(p[0])).filter(v=>v!==null),lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals);
-      LP_PADS.forEach((p,i)=>{
-        const x=X(p[3]),y=cy(p[2]),c=LP_CHEAP(p[0]),here=on.indexOf(p[0])>=0,s=here?8:5;
-        ctx.beginPath();ctx.arc(x,y,s,0,6.2832);
-        if(c===null){ctx.strokeStyle=colors.muted;ctx.lineWidth=1.2;ctx.stroke();}
-        else{const t=(Math.log(c)-Math.log(lo))/(Math.log(hi)-Math.log(lo)||1),g=Math.round(40+t*170);
-          ctx.fillStyle="rgb("+g+","+g+","+g+")";ctx.fill();ctx.strokeStyle=here?colors.ink:colors.panel;ctx.lineWidth=here?2.2:1;ctx.stroke();}
-        if(here){const k=on.indexOf(p[0]);ctx.fillStyle=colors.ink;ctx.textAlign=p[3]>120?"right":"left";ctx.fillText(p[0].split(",")[0],x+(p[3]>120?-12:12),y-10-k*12);ctx.textAlign="left";}
-      });
-      return;
-    }
-    const sel=LP_PADS[LP.sel];
-    const inc=Math.abs(sel[2]);
+    const cy=la=>Y(Math.max(LAT_BOT+2,Math.min(LAT_TOP-1.5,la))),sel=LP_PADS[LP.sel],inc=Math.abs(sel[2]);
     ctx.setLineDash([5,4]);ctx.strokeStyle=colors.ink;ctx.lineWidth=1;ctx.globalAlpha=0.55;
     [inc,-inc].forEach(la=>{ctx.beginPath();ctx.moveTo(X(-180),cy(la));ctx.lineTo(X(180),cy(la));ctx.stroke();});
     ctx.globalAlpha=1;ctx.setLineDash([]);
@@ -1239,6 +1147,161 @@ MODES.launch={
       ctx.strokeStyle=on?colors.ink:colors.panel;ctx.lineWidth=on?2.2:1;ctx.stroke();
       if(on){ctx.fillStyle=colors.ink;ctx.textAlign=p[3]>120?"right":"left";ctx.fillText(p[0],x+(p[3]>120?-r-6:r+6),y-r-4);ctx.textAlign="left";}
     });
+  }
+};
+const RX_COL=d=>d[1]==="grave"?"#000":d[1]==="pad"?"#c2452d":d[1]==="land"?"#d98a1f":"#1f6f8b";
+function rxSide(){
+  $("sidepanel").innerHTML=`<p class="big">${LP_DOWN.length} recovery areas</p><p>Click a name to read what comes down there.</p><div class="rows">`+
+    LP_DOWN.map((d,i)=>`<div class="strow ${i===RX.sel?"sel":""}"><span class="sw" style="background:${RX_COL(d)}"></span><button class="conm" data-lpd="${i}" title="${d[0]}">${d[0]}</button></div>`).join("")+`</div>`;
+}
+function rxList(){
+  const m=$("missions");m.className="scorelist";
+  m.innerHTML=`<li><span>Place</span><span>What lands there</span><span>How it comes down</span><span></span><span></span></li>`+
+    LP_DOWN.map((d,i)=>`<li class="${i===RX.sel?"":"off"}"><b>${d[0]}</b><span>${d[5]}</span><span>${d[1]==="pad"?"Flown back to a pad":d[1]==="land"?"Parachute onto land":d[1]==="grave"?"Aimed at on purpose":"Sea landing or splashdown"}</span><span></span><span></span></li>`).join("");
+}
+MODES.reentry={
+  title:"Where things come back down",
+  dek:"Boosters that fly home, capsules under parachutes, stages dropped in the sea on purpose, and the patch of empty ocean that dead space stations are aimed at.",
+  tools:[],controls:()=>"",static:false,hideBar:true,side:true,hint:"Click the map to pick the nearest recovery area.",
+  labels:["Recovery areas tracked","Returned to a pad or caught","Sea landings and splashdowns","Point Nemo to the nearest land"],
+  legend:`<span><i style="border-color:#c2452d"></i>Flown back to a pad</span><span><i style="border-color:#1f6f8b;border-top-style:dashed"></i>Sea landing or splashdown area</span><span><i style="border-color:#d98a1f"></i>Parachute onto land</span><span><i style="border-color:var(--ink)"></i>Point Nemo</span>`,
+  listTitle:"Where it comes down",traceTitle:"Recovery area",stepsTitle:"Why coming back matters",caveatsTitle:"What this leaves out",
+  steps:`<li><strong>The booster is most of the rocket.</strong> Landing it is the difference between throwing away an airliner every flight and refuelling one.</li>
+   <li><strong>Flying home costs payload.</strong> Most Falcon 9 boosters land on a ship a few hundred kilometres downrange, because the fuel to turn around and come back is payload you could have sold. Only light missions return to the pad.</li>
+   <li><strong>Catching beats landing.</strong> Starship's booster is caught by the tower it left, so it carries no landing legs at all, and legs are mass.</li>
+   <li><strong>Everything else has to come down somewhere.</strong> Point Nemo is a deliberate choice: the furthest point in the ocean from any land, about 2,690 km from the nearest coast, so a dead station hits water and nobody else.</li>`,
+  caveats:`<p class="small">Recovery areas are drawn as rough boxes, not as the exact cleared zones published in notices to mariners, and a droneship moves to suit each mission. Uncontrolled reentries, which is what happens to most upper stages and to some Chinese core stages, are not drawn at all, because by definition nobody knows where they will land.</p><p class="small">This is a hand compiled table of the places that matter, not every landing that has happened.</p>`,
+  state:RX,
+  tick(){},onControl(){},reset(){RX.sel=12;rxSide();rxList();},
+  act(x,y,lat,lon){let b=0,bd=1e9;LP_DOWN.forEach((d,i)=>{const dd=(d[2]-lat)*(d[2]-lat)+(d[3]-lon)*(d[3]-lon);if(dd<bd){bd=dd;b=i;}});RX.sel=b;rxSide();rxList();},
+  renderList(){rxSide();rxList();},
+  compute(){
+    const d=LP_DOWN[RX.sel];
+    setReadout([LP_DOWN.length,LP_DOWN.filter(x=>x[1]==="pad").length,LP_DOWN.filter(x=>x[1]==="sea").length,"2,690 km"]);
+    $("trace").innerHTML="";
+    $("why").innerHTML=`<strong style="color:var(--ink)">${d[0]}.</strong> ${d[5]}`;
+  },
+  draw(){
+    drawBase();
+    const cy=la=>Y(Math.max(LAT_BOT+2,Math.min(LAT_TOP-1.5,la)));
+    LP_DOWN.forEach((d,i)=>{
+      const x=X(d[3]),y=cy(d[2]),on=i===RX.sel,col=RX_COL(d);
+      if(d[4]>0){
+        const rx=Math.abs(X(d[3]+d[4])-x),ry=Math.abs(cy(d[2])-cy(d[2]+d[4]));
+        ctx.beginPath();ctx.ellipse(x,y,Math.max(4,rx),Math.max(3,ry),0,0,6.2832);
+        ctx.setLineDash(on?[]:[4,3]);ctx.strokeStyle=col;ctx.lineWidth=on?2:1;ctx.stroke();ctx.setLineDash([]);
+        ctx.globalAlpha=on?0.18:0.08;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;
+      }
+      const s=on?7:4.5;ctx.beginPath();
+      if(d[1]==="grave"){ctx.moveTo(x-s,y-s);ctx.lineTo(x+s,y+s);ctx.moveTo(x+s,y-s);ctx.lineTo(x-s,y+s);ctx.strokeStyle=col;ctx.lineWidth=on?2.4:1.6;ctx.stroke();}
+      else if(d[1]==="pad"){ctx.rect(x-s*0.8,y-s*0.8,s*1.6,s*1.6);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=colors.panel;ctx.lineWidth=1;ctx.stroke();}
+      else if(d[1]==="land"){ctx.moveTo(x,y-s);ctx.lineTo(x+s,y+s*0.8);ctx.lineTo(x-s,y+s*0.8);ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=colors.panel;ctx.lineWidth=1;ctx.stroke();}
+      else{ctx.arc(x,y,s*0.75,0,6.2832);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=colors.panel;ctx.lineWidth=1;ctx.stroke();}
+      if(on){ctx.fillStyle=colors.ink;ctx.textAlign=d[3]>120?"right":"left";ctx.fillText(d[0],x+(d[3]>120?-11:11),y-9);ctx.textAlign="left";}
+    });
+  }
+};
+/* provider, colour, [[year, dollars per kg to low orbit]], how the number is built */
+const CQ_Y0=2016,CQ_Y1=2026;
+const CQ=[
+ ["Blue Origin, New Glenn","#6b3fa0",[[2025,1511],[2026,1511]],"A reported $68m for 45 t. Two flights in, so treat it as a sticker price, not a market price."],
+ ["SpaceX, Falcon 9","#c2452d",[[2016,2719],[2021,2719],[2022,2939],[2024,3059],[2026,3059]],"The published list price divided by the full expendable payload: $62m for 22.8 t until 2022, then $67m, then $69.75m. The list price has gone up, not down."],
+ ["JAXA, H-IIA then H3","#8c6239",[[2016,9000],[2022,9000],[2023,3030],[2026,3030]],"H-IIA at about $90m for 10 t, replaced by H3 at a $50m target for 16.5 t. The single biggest drop on this chart."],
+ ["ULA, Atlas V then Vulcan","#1f6f8b",[[2016,11122],[2023,11122],[2024,4044],[2026,4044]],"Atlas V 401 at about $109m for 9.8 t, then Vulcan at about $110m for 27.2 t. Same price, far more rocket."],
+ ["ISRO, PSLV then LVM3","#a8324a",[[2016,8158],[2017,5100],[2026,5100]],"PSLV at $31m for 3.8 t, LVM3 at $51m for 10 t once it was operational."],
+ ["Arianespace, Ariane 5 then 6","#2f7a3f",[[2016,8476],[2023,8476],[2024,5774],[2026,5774]],"Ariane 5 ECA at about $178m for 21 t, then Ariane 64 at about $125m for 21.65 t."],
+ ["Roscosmos, Soyuz-2","#d98a1f",[[2016,5915],[2021,5915],[2022,6098],[2026,6098]],"The last public export price, about $48.5m for 8.2 t. Everything after 2022 is an estimate, because the export market closed."],
+ ["CASC, Long March 3B","#7a8b99",[[2016,6087],[2026,6087]],"An estimate held flat. China does not sell on an open market, so there is no price to quote."],
+ ["Rocket Lab, Electron","#b05ca8",[[2018,19000],[2021,25000],[2026,26563]],"A small rocket is cheap to buy and dear by the kilogram, and Electron has gone up, not down. This is the line that explains rideshare."]
+];
+const CQ_AT=(s,y)=>{const p=s[2];if(y<p[0][0]) return null;for(let i=p.length-1;i>=0;i--) if(y>=p[i][0]) return p[i][1];return null;};
+const CS2={sel:1,done:[],results:{}};
+function cqSide(){
+  const rows=CQ.map((s,i)=>[i,CQ_AT(s,CQ_Y1)]).sort((a,b)=>a[1]-b[1]);
+  $("sidepanel").innerHTML=`<p class="big">${CQ.length} providers</p><p>Dollars for each kilogram to low orbit, today. Click one to draw it and read how the number is built.</p><div class="rows">`+
+    rows.map(r=>`<div class="strow ${r[0]===CS2.sel?"sel":""}"><span class="sw" style="background:${CQ[r[0]][1]}"></span><button class="conm" data-cq="${r[0]}" title="${CQ[r[0]][0]}">${CQ[r[0]][0]}</button><span class="ct">$${Math.round(r[1]).toLocaleString("en")}</span></div>`).join("")+`</div>`;
+}
+function cqList(){
+  const m=$("missions");m.className="scorelist";
+  const rows=CQ.map((s,i)=>[i,CQ_AT(s,CQ_Y1)]).sort((a,b)=>a[1]-b[1]);
+  m.innerHTML=`<li><span>Provider</span><span>First year on the chart</span><span>Then</span><span>Now</span><span>Change</span></li>`+
+    rows.map(r=>{const s=CQ[r[0]],y0=s[2][0][0],v0=s[2][0][1],v1=r[1],ch=Math.round((v1/v0-1)*100);
+      return `<li class="${r[0]===CS2.sel?"":"off"}"><b>${s[0]}</b><span>${y0}</span><span>$${v0.toLocaleString("en")}</span><span>$${Math.round(v1).toLocaleString("en")}</span><span>${ch>0?"+":""}${ch}%</span></li>`;}).join("");
+}
+MODES.cost={
+  title:"What a kilogram to orbit costs",
+  dek:"List price divided by payload, for one workhorse rocket per provider, every year from 2016 to now. Read the shape, not the exact number: almost nobody pays list, and the cheapest line on the chart has flown twice.",
+  tools:[],controls:()=>"",static:true,hideBar:true,side:true,chart:true,
+  labels:["Providers on the chart","Cheapest for each kilogram now","Dearest for each kilogram now","Median change since 2016"],
+  legend:`<span>Each line is one provider. The scale is logarithmic, so a straight fall is a steady percentage fall.</span><span>A step is a new rocket replacing an old one.</span>`,
+  listTitle:"Price for each kilogram, then and now",traceTitle:"Provider",stepsTitle:"What the chart is telling you",caveatsTitle:"How good these numbers are",
+  steps:`<li><strong>The famous fall is not in these lines.</strong> Falcon 9's own list price has risen since 2016. What changed the market was not SpaceX cutting its price, it was SpaceX setting a price everyone else had to climb down to.</li>
+   <li><strong>The drops are new vehicles, not discounts.</strong> Every step down on this chart is one rocket replacing another: H3 for H-IIA, Vulcan for Atlas V, Ariane 6 for Ariane 5.</li>
+   <li><strong>Small rockets go the other way.</strong> Electron costs more per kilogram than it did in 2018. Small launch sells schedule and a dedicated orbit, not cheapness.</li>
+   <li><strong>The gap is the business.</strong> There is more than fifteen times between the cheapest and the dearest line. That gap is why rideshare exists and why a satellite's orbit is a commercial decision, not just a technical one.</li>`,
+  caveats:`<p class="small">These are list prices divided by the headline payload to low orbit, which is usually the fully expendable figure. Hardly anyone pays list: governments pay more for assured access and mission assurance, big constellations pay far less, and SpaceX's internal Starlink launches have no price at all. Payload to a useful orbit is always less than the headline number, so every line here flatters its rocket.</p><p class="small">Chinese and Russian figures are estimates, because neither sells on an open market, and the Russian line after 2022 is an estimate held flat for want of anything better. New Glenn is a reported price, not a published one. H3 and Vulcan are target prices. Starship has no published price and is not on the chart. Where a provider published nothing new, the line is held flat rather than guessed at.</p>`,
+  state:CS2,
+  tick(){},onControl(){},reset(){CS2.sel=1;cqSide();cqList();},act(){},
+  renderList(){cqSide();cqList();},
+  compute(){
+    const now=CQ.map(s=>CQ_AT(s,CQ_Y1)).sort((a,b)=>a-b);
+    const then=CQ.filter(s=>s[2][0][0]<=CQ_Y0).map(s=>CQ_AT(s,CQ_Y0)).sort((a,b)=>a-b);
+    const nowFor=CQ.filter(s=>s[2][0][0]<=CQ_Y0).map(s=>CQ_AT(s,CQ_Y1)).sort((a,b)=>a-b);
+    const med=a=>a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;
+    const ch=Math.round((med(nowFor)/med(then)-1)*100);
+    setReadout([CQ.length,"$"+Math.round(now[0]).toLocaleString("en"),"$"+Math.round(now[now.length-1]).toLocaleString("en"),(ch>0?"+":"")+ch+"%"]);
+    const s=CQ[CS2.sel],v1=CQ_AT(s,CQ_Y1);$("trace").innerHTML="";
+    $("why").innerHTML=`<strong style="color:var(--ink)">${s[0]}.</strong> About $${Math.round(v1).toLocaleString("en")} for each kilogram to low orbit today.<br><br><strong style="color:var(--ink)">How the number is built.</strong> ${s[3]}`;
+  },
+  draw(){
+    const w=W,h=Hh,narrow=w<620,L=narrow?46:58,R=narrow?12:186,T=18,B=30;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    ctx.fillStyle=colors.paper;ctx.fillRect(0,0,w,h);
+    ctx.font="11px Verdana, Geneva, sans-serif";ctx.textBaseline="middle";
+    const lo=1000,hi=30000;
+    const py=v=>T+(Math.log(hi)-Math.log(v))/(Math.log(hi)-Math.log(lo))*(h-T-B);
+    const px=y=>L+(y-CQ_Y0)/(CQ_Y1-CQ_Y0)*(w-L-R);
+    [1000,2000,5000,10000,20000].forEach(v=>{
+      const y=py(v);ctx.strokeStyle=colors.grat;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();
+      ctx.fillStyle=colors.muted;ctx.textAlign="right";ctx.fillText("$"+v.toLocaleString("en"),L-7,y);
+    });
+    ctx.textAlign="center";
+    for(let y=CQ_Y0;y<=CQ_Y1;y+=2){const x=px(y);
+      ctx.strokeStyle=colors.grat;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,h-B);ctx.stroke();
+      ctx.fillStyle=colors.muted;ctx.fillText(y,x,h-B+13);}
+    ctx.strokeStyle=colors.ink;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(L,h-B);ctx.lineTo(w-R,h-B);ctx.stroke();
+    const lab=[];
+    CQ.forEach((s,i)=>{
+      const on=i===CS2.sel;ctx.strokeStyle=s[1];ctx.lineWidth=on?2.6:1.3;ctx.globalAlpha=on?1:0.55;
+      ctx.beginPath();let started=false,lastX=0,lastY=0;
+      for(let y=s[2][0][0];y<=CQ_Y1;y++){const v=CQ_AT(s,y);if(v===null) continue;
+        const x=px(y),yy=py(v);
+        if(!started){ctx.moveTo(x,yy);started=true;}else{ctx.lineTo(x,lastY);ctx.lineTo(x,yy);}
+        lastX=x;lastY=yy;}
+      ctx.stroke();
+      ctx.beginPath();ctx.arc(lastX,lastY,on?4:2.6,0,6.2832);ctx.fillStyle=s[1];ctx.fill();
+      ctx.globalAlpha=1;
+      lab.push({y:lastY,ly:lastY,c:s[1],t:s[0].split(",")[0],on:on});
+    });
+    /* push the end labels apart so none sits on another */
+    if(narrow) lab.length=0;   /* no room for end labels on a phone, the list below names them */
+    lab.sort((a,b)=>a.y-b.y);
+    const gap=13;
+    for(let i=1;i<lab.length;i++) if(lab[i].ly-lab[i-1].ly<gap) lab[i].ly=lab[i-1].ly+gap;
+    for(let i=lab.length-1;i>0;i--) if(lab[i].ly>h-B-2){lab[i].ly=h-B-2;if(lab[i].ly-lab[i-1].ly<gap) lab[i-1].ly=lab[i].ly-gap;}
+    lab.forEach(l=>{
+      ctx.strokeStyle=l.c;ctx.globalAlpha=l.on?1:0.5;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(w-R+2,l.y);ctx.lineTo(w-R+7,l.ly);ctx.stroke();ctx.globalAlpha=1;
+      ctx.textAlign="left";ctx.fillStyle=l.on?colors.ink:colors.muted;
+      ctx.font=(l.on?"bold ":"")+"11px Verdana, Geneva, sans-serif";
+      ctx.fillText(l.t,w-R+10,l.ly);
+      ctx.font="11px Verdana, Geneva, sans-serif";
+    });
+    ctx.fillStyle=colors.muted;ctx.textAlign="left";
+    ctx.fillText(narrow?"Dollars a kilogram, log scale":"Dollars for each kilogram to low orbit, log scale",L+4,T+4);
+    ctx.textBaseline="alphabetic";
   }
 };
 
@@ -1351,14 +1414,16 @@ function setMode(m){
   for(let i=0;i<4;i++) $("l"+(i+1)).textContent=M.labels[i];
   $("legend").innerHTML=M.legend;$("mh").textContent=M.listTitle||M.missionsTitle;$("steps").innerHTML=M.steps;$("caveats").innerHTML=M.caveats;
   $("th").textContent=M.traceTitle||"Where the data goes";$("hh").textContent=M.stepsTitle||"How the router decides";$("sh").textContent=M.caveatsTitle||"What this leaves out";
-  $("toolbar").style.display=M.static?"none":"";$("hint").style.display=M.static?"none":"";
+  $("toolbar").style.display=(M.static||M.hideBar)?"none":"";$("hint").style.display=(M.static||M.chart)?"none":"";
+  {const z=document.querySelector(".zoomctl");if(z) z.style.display=M.chart?"none":"";}
+  canvas.parentElement.style.background=M.chart?"var(--paper)":"var(--sea)";
   $("tools").style.display=M.tools.length?"":"none";$("destwrap").style.display=M.hideDest?"none":"";
   $("speedwrap").style.display=M.hideSpeed?"none":"";$("reset").style.display=M.hideSpeed?"none":"";
   $("sidepanel").hidden=!M.side;$("maprow").classList.toggle("with-side",!!M.side);resize();SK.dirty=true;
-  if(M.tools.length) setTool(M.state.tool); else if(m==="sky") $("hint").textContent="Click a satellite to see its name.";
+  if(M.tools.length) setTool(M.state.tool); else if(m==="sky") $("hint").textContent="Click a satellite to see its name."; else $("hint").textContent=M.hint||"";
   renderMissions();M.tick(clock.t);M.compute(performance.now());
 }
-const HASHOK={starlink:1,laser:1,sky:1,companies:1,launch:1};
+const HASHOK={starlink:1,laser:1,sky:1,companies:1,launch:1,reentry:1,cost:1};
 function modeFromHash(){const h=(location.hash||"").replace(/^#/,"");return HASHOK[h]?h:null;}
 function goMode(m){setMode(m);try{history.replaceState(null,"","#"+m);}catch(_){}}
 window.addEventListener("hashchange",()=>{const m=modeFromHash();if(m&&m!==mode) setMode(m);});
@@ -1373,7 +1438,7 @@ function pos(e){return ptrXY(e);}
 function act(e){if(MODES[mode].static) return;const [x,y]=pos(e),lat=Math.max(-56,Math.min(72,toLat(y))),lon=Math.max(-179.9,Math.min(179.9,toLon(x)));MODES[mode].act(x,y,lat,lon);MODES[mode].compute(performance.now());}
 const PTR=new Map();let panStart=null,moved=false,pinch=null;
 function ptrXY(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*(r.width?W/r.width:1),(e.clientY-r.top)*(r.height?Hh/r.height:1)];}
-canvas.addEventListener("pointerdown",e=>{try{canvas.setPointerCapture(e.pointerId);}catch(_){ }
+canvas.addEventListener("pointerdown",e=>{if(MODES[mode].chart) return;try{canvas.setPointerCapture(e.pointerId);}catch(_){ }
   PTR.set(e.pointerId,ptrXY(e));
   if(PTR.size===1){moved=false;panStart={p:ptrXY(e),x:VIEW.x,y:VIEW.y};pinch=null;}
   else if(PTR.size===2){const a=[...PTR.values()];pinch={d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};moved=true;panStart=null;}});
