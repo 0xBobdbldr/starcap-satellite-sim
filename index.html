@@ -1175,7 +1175,7 @@ start();
     } else if(META&&META.generated){
       const d=new Date(META.generated);
       const when=d.toISOString().slice(0,10)+" "+d.toISOString().slice(11,16);
-      el.textContent="Orbits from CelesTrak, updated "+when+" UTC. "+SKY.names.length.toLocaleString("en")+" satellites.";
+      el.textContent="Orbits from "+(META.source||"CelesTrak")+", updated "+when+" UTC. "+SKY.names.length.toLocaleString("en")+" satellites.";
     } else if(SKY.names.length){
       el.textContent=SKY.names.length.toLocaleString("en")+" satellites.";
     }
