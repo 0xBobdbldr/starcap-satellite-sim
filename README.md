@@ -1,10 +1,67 @@
-# StarCap Satellite Network Simulator
+# Satellite Network Simulator
 
-Interactive simulator: route a packet through a Starlink-style mesh, a laser relay network, every active satellite in real orbits, ground station companies, and the Cooper Labs view.
+Route a packet through a Starlink style mesh, land it by laser, watch every active
+satellite move on its real orbit, and see who owns the ground stations underneath.
 
-## Run locally
-Open `index.html` in a browser, or run `npx serve .` and visit http://localhost:3000.
+Five views: Starlink mesh, Laser ground network, Every active satellite,
+Ground station companies, Cooper Labs.
 
-## Put it online with Claude Code
-1. Open this folder in Claude Code.
-2. Say: "start". Claude Code follows `CLAUDE.md`: splits out the data, wires live orbits from CelesTrak every 6 hours, hosts it on GitHub Pages at sim.starcap.xyz, adds sharing previews, analytics and an embed snippet for starcap.xyz.
+Static site. No build step, no backend, no API keys.
+
+## Run it
+
+```
+npx serve .
+```
+
+Then open the address it prints. It has to be served over http, not opened as a
+file, because the page fetches `data/sky.json` at startup.
+
+## Layout
+
+```
+index.html              markup, styles and app code
+data/sky.json           the satellite snapshot, compact JSON
+data/meta.json          when it was built, how many satellites, where from
+scripts/extract-sky.mjs one off: lifts SKY out of the original artifact
+scripts/build-sky.mjs   rebuilds sky.json from CelesTrak
+```
+
+## The satellite data
+
+`data/sky.json` holds one element set per satellite, seven numbers each: mean
+motion, eccentricity, inclination, right ascension of the ascending node,
+argument of perigee, mean anomaly, and minutes since the shared epoch `e0`.
+The page propagates them with two body motion plus J2.
+
+Refresh it:
+
+```
+node scripts/build-sky.mjs
+```
+
+It fetches CelesTrak's active group, rebuilds the operator and type indexes by
+name pattern, and writes `data/sky.json` and `data/meta.json`. Guards:
+
+- It will not fetch if the last build was under two hours ago. Pass `--force`
+  only when you mean it. CelesTrak returns 403 if you ask too often.
+- It refuses to write if the download holds under 80% of the satellites already
+  on file, so a truncated response cannot wipe good data.
+- It refuses to write if the operator classification agrees with the previous
+  file on under 98% of the satellites they share, so a bad pattern edit is
+  caught before it lands.
+
+Satellites whose names match no pattern keep the classification they had in the
+previous file, so hand checked answers survive a refresh.
+
+`.github/workflows/refresh.yml` runs the same script every six hours and commits
+`data/` only when something changed.
+
+## Style
+
+White paper, black ink, Verdana, hairline rules, square corners, no webfont,
+no em dashes. The whole look hangs off the custom properties in `:root`, and the
+map reads the same values, so the palette is the one place to change it.
+
+Colour is shade: operators, types and companies are told apart by greys and by
+the swatch beside each name in the list.

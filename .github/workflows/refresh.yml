@@ -1,0 +1,30 @@
+name: Refresh satellite data
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-sky
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild data/sky.json from CelesTrak
+        run: node scripts/build-sky.mjs --force
+      - name: Commit if the data moved
+        run: |
+          git config user.name "starcap-bot"
+          git config user.email "iq@starcap.xyz"
+          git add data/
+          git diff --cached --quiet || (git commit -m "Refresh satellite data" && git push)
