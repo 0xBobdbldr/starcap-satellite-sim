@@ -184,6 +184,7 @@ button.plain{font:inherit;font-weight:600;color:var(--ink);background:transparen
     <button class="navbtn" data-mode="laser"><strong>Laser ground network</strong><span>Relay ring, optical ground stations, clouds</span></button>
     <button class="navbtn" data-mode="sky"><strong>Every active satellite</strong><span>Real orbits, and passes over our stations</span></button>
     <button class="navbtn" data-mode="companies"><strong>Ground station companies</strong><span>Who owns the dishes, and where they are</span></button>
+    <button class="navbtn" data-mode="launch"><strong>Launch pads and reentry</strong><span>Where rockets leave, where things come down, what it costs</span></button>
     <button class="navbtn" data-mode="cooper" disabled aria-disabled="true"><strong>Cooper Labs</strong><span>Coming soon</span></button>
   </nav>
   <main>
@@ -193,7 +194,7 @@ button.plain{font:inherit;font-weight:600;color:var(--ink);background:transparen
     <div class="seg" id="tools" role="group" aria-label="What a click on the map does"></div>
     <span id="controls" class="bar" style="margin:0"></span>
     <label class="ctl" id="destwrap">Send to <select id="dest"></select></label>
-    <label class="ctl">Time
+    <label class="ctl" id="speedwrap">Time
       <select id="speed"><option value="0">Paused</option><option value="1">1x</option><option value="10">10x</option><option value="60" selected>60x</option><option value="240">240x</option></select>
     </label>
     <button class="plain" id="reset">Reset</button>
@@ -1002,13 +1003,246 @@ $("sidepanel").addEventListener("click",e=>{
   else if(mode==="companies"){const b=e.target.closest("button");if(!b) return;
     if(b.dataset.cosel!==undefined) coPick(+b.dataset.cosel);
     else if(b.dataset.coall!==undefined){CS.on.fill(b.dataset.coall==="1");coSide();}}
+  else if(mode==="launch"){const b=e.target.closest("button");if(!b) return;
+    if(b.dataset.lpp!==undefined){LP.sel=+b.dataset.lpp;lpSide();lpList();}
+    else if(b.dataset.lpd!==undefined){LP.dsel=+b.dataset.lpd;lpSide();lpList();}
+    else if(b.dataset.lpv!==undefined){LP.vsel=+b.dataset.lpv;lpSide();lpList();}}
   else if(mode==="cooper"){const b=e.target.closest("button");if(!b) return;
     if(b.dataset.clsel!==undefined){CL.sel=+b.dataset.clsel;clSide();MODES.cooper.compute();}
     else if(b.dataset.clall!==undefined){CL.sites.forEach(s=>s.on=b.dataset.clall==="1");clSide();MODES.cooper.table();MODES.cooper.compute();}}});
 $("sidepanel").addEventListener("input",e=>{if(mode==="sky"&&e.target.dataset.q!==undefined){SK.q=e.target.value;$("skrows").innerHTML=skRows();skHead();}});
 $("why").addEventListener("input",e=>{const k=e.target.dataset.as;if(k&&mode==="sky"){SK[k]=+e.target.value;skEarn();}});
 
-/* ---------- mode 5: Cooper Labs ---------- */
+/* ---------- mode 5: launch pads and reentry ---------- */
+/* name, group, lat, lon, operator, vehicles, orbital launches in 2025 (approx), note */
+const LP_GRP=["United States","China","Russia and Kazakhstan","Europe","India","Japan","Rest of the world"];
+const LP_GCOL=["#c2452d","#1f6f8b","#6b3fa0","#2f7a3f","#d98a1f","#a8324a","#7a8b99"];
+const LP_PADS=[
+ ["Cape Canaveral SFS, Florida",0,28.49,-80.55,"US Space Force","Falcon 9, Vulcan, New Glenn, Atlas V",62,"The busiest piece of coast on Earth. Four active complexes, launching east over the Atlantic."],
+ ["Kennedy Space Center LC-39A",0,28.61,-80.60,"NASA, leased to SpaceX","Falcon 9, Falcon Heavy",26,"The Apollo and Shuttle pad. Now the only pad flying Falcon Heavy."],
+ ["Vandenberg SFB, California",0,34.63,-120.61,"US Space Force","Falcon 9, Firefly Alpha, Minotaur",51,"Launches south over open Pacific, which is why almost every polar and sun synchronous mission in the West leaves from here."],
+ ["Starbase, Boca Chica, Texas",0,25.997,-97.155,"SpaceX","Starship",5,"Purpose built for Starship. Launches east over the Gulf, with the booster returning to the pad or the water just offshore."],
+ ["Wallops Island, Virginia",0,37.83,-75.49,"NASA and Virginia Spaceport Authority","Antares, Minotaur, Neutron",3,"Small and mid sized rockets, and Rocket Lab's Neutron pad."],
+ ["Pacific Spaceport, Kodiak, Alaska",0,57.43,-152.34,"Alaska Aerospace","Firefly Alpha, Minotaur",2,"High latitude, clear range south. Good for polar, useless for equatorial."],
+ ["Baikonur, Kazakhstan",2,45.96,63.31,"Roscosmos, leased from Kazakhstan","Soyuz-2",9,"Where Sputnik and Gagarin left. Russia rents it and is moving work to Vostochny."],
+ ["Plesetsk, Russia",2,62.93,40.57,"Russian Aerospace Forces","Soyuz-2, Angara",8,"The highest latitude orbital site in regular use. Military work, and Molniya style orbits that suit the far north."],
+ ["Vostochny, Russia",2,51.88,128.33,"Roscosmos","Soyuz-2, Angara",4,"Built so Russia would not depend on Kazakhstan."],
+ ["Jiuquan, China",1,40.96,100.29,"CASC and commercial users","Long March 2, crewed Shenzhou, iSpace, Galactic Energy",25,"The Gobi desert site. China's crewed launches leave from here, and so do most of its startups."],
+ ["Taiyuan, China",1,38.85,111.61,"CASC","Long March 2, 4 and 6",12,"Sun synchronous and polar work."],
+ ["Xichang, China",1,28.25,102.03,"CASC","Long March 3",14,"The lowest latitude inland site, used for the heavy geostationary missions."],
+ ["Wenchang, China",1,19.61,110.95,"CASC and Hainan commercial pads","Long March 5, 7 and 8",12,"On Hainan island at 19 degrees north, China's answer to Kourou. Stages fall in the sea instead of on villages."],
+ ["Haiyang sea launch, China",1,35.0,120.0,"Oriental Spaceport","Long March 11, Jielong, Gravity-1",5,"A converted barge. The platform moves to the latitude the orbit wants."],
+ ["Guiana Space Centre, Kourou",3,5.24,-52.77,"CNES and ESA","Ariane 6, Vega C",5,"Five degrees from the equator, which is worth roughly 15 percent extra payload to geostationary orbit compared with Cape Canaveral."],
+ ["Satish Dhawan, Sriharikota",4,13.73,80.23,"ISRO","PSLV, GSLV, LVM3, SSLV",8,"India's only orbital site. Launches east over the Bay of Bengal, and dog legs south around Sri Lanka for polar orbits."],
+ ["Tanegashima, Japan",5,30.40,130.97,"JAXA and MHI","H3",6,"Famously beautiful, and famously constrained by fishing seasons."],
+ ["Uchinoura, Japan",5,31.25,131.08,"JAXA","Epsilon",1,"Solid rockets and science missions."],
+ ["Rocket Lab LC-1, Mahia, New Zealand",6,-39.26,177.86,"Rocket Lab","Electron",12,"Privately owned, in open country, with an unusually free range south and east."],
+ ["Palmachim, Israel",6,31.88,34.68,"Israel Space Agency and IAI","Shavit",1,"The only site that launches west, against the Earth's spin, because east is Jordan. It costs payload and it is the price of geography."],
+ ["Naro Space Center, South Korea",6,34.43,127.54,"KARI","Nuri",1,"South Korea's own pad, flying the Nuri rocket."],
+ ["Sohae, North Korea",6,39.66,124.71,"NADA","Chollima-1",1,"Launches south over the Yellow Sea."],
+ ["Semnan and Shahroud, Iran",6,35.23,53.92,"Iranian Space Agency and IRGC","Simorgh, Qased, Qaem",2,"Two separate programmes, one civil and one military."],
+ ["Andoya, Norway",3,69.29,16.02,"Andoya Space","Spectrum",1,"Europe's first mainland orbital pad, far inside the Arctic Circle, for polar orbits."],
+ ["SaxaVord, Shetland",3,60.82,-0.80,"SaxaVord Spaceport","RFA One",0,"Licensed and building. Nothing has reached orbit from UK soil yet."],
+ ["Alcantara, Brazil",6,-2.37,-44.40,"Brazilian Air Force","hosting foreign vehicles",0,"Two degrees from the equator, the best located site that has never flown an orbital rocket of its own."],
+ ["Esrange, Sweden",3,67.89,21.10,"SSC","suborbital, orbital licensed",0,"Sounding rockets now, orbital licensed."]
+];
+/* name, kind, lat, lon, radius in degrees, what comes down here */
+const LP_DOWN=[
+ ["Landing Zones 1 and 2, Cape Canaveral","pad",28.49,-80.54,0,"Falcon boosters fly back and land on concrete, about eight minutes after they left."],
+ ["Landing Zone 4, Vandenberg","pad",34.63,-120.62,0,"The West Coast return to launch site pad."],
+ ["Starbase catch tower","pad",25.997,-97.155,0,"The Starship booster is caught by the tower it left, which is why it carries no landing legs."],
+ ["Atlantic droneship box","sea",28.4,-75.5,3.2,"Most Falcon 9 boosters land here, a few hundred kilometres downrange, because the orbit is worth more than the fuel to fly home."],
+ ["Pacific droneship box","sea",31.5,-121.5,2.6,"The same idea off California, for polar launches."],
+ ["Gulf of Mexico booster water landing","sea",26.0,-96.2,2.2,"Early Starship boosters were set down softly in the water instead of being caught."],
+ ["Indian Ocean Starship splashdown","sea",-21.0,100.0,4.5,"Where Starship ends a suborbital test flight, deliberately far from anyone."],
+ ["Dragon splashdown, off California","sea",32.0,-119.5,2.4,"Crew and cargo Dragons now come down in the Pacific, so the trunk falls in open water."],
+ ["Dragon splashdown, off Florida","sea",28.5,-80.3,2.4,"The older Atlantic and Gulf recovery areas."],
+ ["Soyuz landing, Kazakh steppe","land",47.8,67.6,2.2,"Soyuz crews land on flat dry ground under parachutes, slowed at the last second by solid rockets."],
+ ["Shenzhou landing, Dongfeng","land",41.3,100.3,1.8,"China lands its crews in the Inner Mongolian desert."],
+ ["Orion recovery, off San Diego","sea",32.5,-120.0,2.2,"Where Artemis crews are planned to come home."],
+ ["Point Nemo, the spacecraft cemetery","grave",-48.88,-123.39,3.5,"The point in the ocean furthest from any land, about 2,690 km from the nearest coast. Dead space stations and cargo ships are aimed here on purpose. The ISS is meant to follow."]
+];
+/* vehicle, operator, price per launch in $m, kg to low orbit, price confidence, pads */
+const LP_VEH=[
+ ["Falcon 9","SpaceX",69.75,22800,"published list price","Cape Canaveral SFS, Florida|Kennedy Space Center LC-39A|Vandenberg SFB, California"],
+ ["Falcon Heavy","SpaceX",150,63800,"published, fully expendable","Kennedy Space Center LC-39A"],
+ ["Electron","Rocket Lab",7.5,320,"published","Rocket Lab LC-1, Mahia, New Zealand|Wallops Island, Virginia"],
+ ["Neutron","Rocket Lab",55,13000,"target, not yet flown commercially","Wallops Island, Virginia"],
+ ["New Glenn","Blue Origin",68,45000,"reported, not confirmed by Blue Origin","Cape Canaveral SFS, Florida"],
+ ["Vulcan Centaur","ULA",120,27200,"reported range","Cape Canaveral SFS, Florida"],
+ ["Atlas V","ULA",130,18850,"published range","Cape Canaveral SFS, Florida"],
+ ["Ariane 62","Arianespace",80,10350,"reported, converted from euro","Guiana Space Centre, Kourou"],
+ ["Ariane 64","Arianespace",125,21650,"reported, converted from euro","Guiana Space Centre, Kourou"],
+ ["Vega C","Arianespace",40,2300,"reported, converted from euro","Guiana Space Centre, Kourou"],
+ ["Soyuz-2.1b","Roscosmos",50,8200,"last public export price, now estimate","Baikonur, Kazakhstan|Plesetsk, Russia|Vostochny, Russia"],
+ ["Angara A5","Roscosmos",100,24500,"estimate","Plesetsk, Russia|Vostochny, Russia"],
+ ["Long March 5","CASC",180,25000,"estimate, no public price","Wenchang, China"],
+ ["Long March 2D","CASC",30,3500,"estimate, no public price","Jiuquan, China|Taiyuan, China"],
+ ["Long March 3B","CASC",70,11500,"estimate, no public price","Xichang, China"],
+ ["PSLV-XL","ISRO",31,3800,"published","Satish Dhawan, Sriharikota"],
+ ["LVM3","ISRO",51,10000,"published","Satish Dhawan, Sriharikota"],
+ ["SSLV","ISRO",4,500,"published","Satish Dhawan, Sriharikota"],
+ ["H3-24","JAXA and MHI",50,16500,"target price","Tanegashima, Japan"],
+ ["Epsilon S","JAXA",35,1500,"estimate","Uchinoura, Japan"],
+ ["Nuri","KARI",40,3300,"estimate","Naro Space Center, South Korea"],
+ ["Spectrum","Isar Aerospace",15,1000,"estimate, not yet operational","Andoya, Norway"],
+ ["Starship","SpaceX",0,100000,"no price published","Starbase, Boca Chica, Texas"]
+];
+const LP_PERKG=v=>v[2]>0?v[2]*1e6/v[3]:null;
+const LP_VFOR=name=>LP_VEH.filter(v=>v[5].split("|").indexOf(name)>=0);
+const LP_CHEAP=name=>{const a=LP_VFOR(name).map(LP_PERKG).filter(x=>x!==null);return a.length?Math.min.apply(null,a):null;};
+const LP_TOTAL=LP_PADS.reduce((a,p)=>a+p[6],0);
+const LP={tool:"pads",lastTool:"",sel:0,dsel:12,vsel:0,done:[],results:{},viewSet:false};
+function lpSide(){
+  const t=LP.tool;
+  if(t==="down"){
+    $("sidepanel").innerHTML=`<p class="big">${LP_DOWN.length} recovery areas</p><p>Click a name to read what comes down there.</p><div class="rows">`+
+      LP_DOWN.map((d,i)=>`<div class="strow ${i===LP.dsel?"sel":""}"><span class="sw" style="background:${d[1]==="grave"?"#000":d[1]==="pad"?"#c2452d":d[1]==="land"?"#d98a1f":"#1f6f8b"}"></span><button class="conm" data-lpd="${i}" title="${d[0]}">${d[0]}</button></div>`).join("")+`</div>`;
+    return;
+  }
+  if(t==="cost"){
+    const rows=LP_VEH.map((v,i)=>[i,LP_PERKG(v)]).sort((a,b)=>(a[1]===null)-(b[1]===null)||a[1]-b[1]);
+    $("sidepanel").innerHTML=`<p class="big">${LP_VEH.length} rockets</p><p>Sorted by price for each kilogram to low orbit. Click one to see where it flies from.</p><div class="rows">`+
+      rows.map(r=>{const v=LP_VEH[r[0]];return `<div class="strow ${r[0]===LP.vsel?"sel":""}"><button class="conm" data-lpv="${r[0]}" title="${v[0]}">${v[0]}</button><span class="ct">${r[1]===null?"n/a":"$"+Math.round(r[1]).toLocaleString("en")}</span></div>`;}).join("")+`</div>`;
+    return;
+  }
+  const order=LP_PADS.map((p,i)=>i).sort((a,b)=>LP_PADS[b][6]-LP_PADS[a][6]);
+  $("sidepanel").innerHTML=`<p class="big">${LP_PADS.length} sites, ${LP_TOTAL} launches</p><p>Orbital launch attempts in 2025, by site. Click a name to read it.</p><div class="rows">`+
+    order.map(i=>{const p=LP_PADS[i];return `<div class="strow ${i===LP.sel?"sel":""}"><span class="sw" style="background:${LP_GCOL[p[1]]}"></span><button class="conm" data-lpp="${i}" title="${p[0]}">${p[0]}</button><span class="ct">${p[6]}</span></div>`;}).join("")+`</div>`;
+}
+function lpList(){
+  const m=$("missions"),t=LP.tool;
+  if(t==="cost"){
+    $("mh").textContent="What a kilogram to low orbit costs";
+    m.className="scorelist";
+    const rows=LP_VEH.map((v,i)=>[i,LP_PERKG(v)]).sort((a,b)=>(a[1]===null)-(b[1]===null)||a[1]-b[1]);
+    m.innerHTML=`<li><span>Rocket</span><span>Operator</span><span>Per launch</span><span>To low orbit</span><span>Per kilogram</span></li>`+
+      rows.map(r=>{const v=LP_VEH[r[0]];return `<li class="${r[0]===LP.vsel?"":"off"}"><b>${v[0]}</b><span>${v[1]}</span><span>${v[2]?"$"+v[2]+"m":"not published"}</span><span>${v[3].toLocaleString("en")} kg</span><span>${r[1]===null?"not published":"$"+Math.round(r[1]).toLocaleString("en")}</span></li>`;}).join("");
+    return;
+  }
+  if(t==="down"){
+    $("mh").textContent="Where it comes down";
+    m.className="scorelist";
+    m.innerHTML=`<li><span>Place</span><span>What lands there</span><span>Kind</span><span></span><span></span></li>`+
+      LP_DOWN.map((d,i)=>`<li class="${i===LP.dsel?"":"off"}"><b>${d[0]}</b><span>${d[5]}</span><span>${d[1]==="pad"?"Flown back to a pad":d[1]==="land"?"Parachute onto land":d[1]==="grave"?"Aimed at on purpose":"Sea landing or splashdown"}</span><span></span><span></span></li>`).join("");
+    return;
+  }
+  $("mh").textContent="Every site that reached orbit in 2025";
+  m.className="scorelist";
+  const order=LP_PADS.map((p,i)=>i).sort((a,b)=>LP_PADS[b][6]-LP_PADS[a][6]);
+  m.innerHTML=`<li><span>Site</span><span>Rockets</span><span>Launches</span><span>Latitude</span><span>Lowest orbit it can reach</span></li>`+
+    order.map(i=>{const p=LP_PADS[i];return `<li class="${i===LP.sel?"":"off"}"><b>${p[0]}</b><span>${p[5]}</span><span>${p[6]}</span><span>${Math.abs(p[2]).toFixed(1)}&deg;${p[2]<0?"S":"N"}</span><span>${Math.abs(p[2]).toFixed(0)}&deg; inclination</span></li>`;}).join("");
+}
+MODES.launch={
+  title:"Where rockets leave and where things come back",
+  dek:"Every site that reached orbit in 2025, the places boosters and capsules come down, and what a kilogram costs from each rocket. A pad can only reach orbits at least as steep as its own latitude, which is why the map looks the way it does.",
+  tools:[["pads","Pads up","Click the map to pick the nearest launch site."],["down","Where they come down","Click the map to pick the nearest recovery area."],["cost","Cost","Click the map to pick the nearest launch site."]],
+  controls:()=>"",static:false,side:true,hideDest:true,hideSpeed:true,
+  labels:["Sites that reached orbit","Launch attempts in 2025","Busiest site","Share from the top three"],
+  legend:``,
+  listTitle:"Every site that reached orbit in 2025",traceTitle:"Site",stepsTitle:"What the map is telling you",caveatsTitle:"What this leaves out",
+  steps:`<li><strong>Latitude sets the floor.</strong> A rocket cannot reach an orbit tilted less than the latitude it left from without burning fuel to turn. Kourou at 5 degrees north is the best placed working site on Earth, and that is most of why Europe launches from South America.</li>
+   <li><strong>You launch over water, or over nobody.</strong> Spent stages fall. Cape Canaveral goes east over the Atlantic, Vandenberg south over the Pacific, Israel west over the Mediterranean against the spin because east is Jordan, and China's inland sites drop boosters on farmland.</li>
+   <li><strong>Coming back is now worth more than the pad.</strong> Most Falcon 9 boosters land on a ship a few hundred kilometres downrange, because the fuel to fly home is payload you could have sold.</li>
+   <li><strong>Price per kilogram, not price per launch.</strong> A small rocket is cheaper to buy and far more expensive per kilogram. That gap is the whole argument for rideshare.</li>`,
+  caveats:`<p class="small">Launch counts are orbital attempts in calendar year 2025 from public launch logs, rounded and grouped by site rather than by pad, so a site with four complexes shows one number. Suborbital flights, test flights that did not aim for orbit and failed launches that never left the pad are not counted.</p><p class="small">Prices are the best public figure for each rocket and the column beside each one says how good that figure is. Published list prices are real; Chinese and Russian prices are estimates, because neither sells on an open market. Starship has no published price. Payload to low orbit is the headline number, usually expendable, so it flatters the per kilogram figure for every reusable rocket. Recovery areas are drawn as rough boxes, not as the exact cleared zones in the notices to mariners.</p>`,
+  state:LP,
+  tick(){},onControl(){},
+  reset(){LP.sel=0;LP.dsel=12;LP.vsel=0;lpSide();lpList();},
+  act(x,y,lat,lon){
+    if(LP.tool==="down"){let b=0,bd=1e9;LP_DOWN.forEach((d,i)=>{const dd=(d[2]-lat)*(d[2]-lat)+(d[3]-lon)*(d[3]-lon);if(dd<bd){bd=dd;b=i;}});LP.dsel=b;}
+    else{let b=0,bd=1e9;LP_PADS.forEach((p,i)=>{const dd=(p[2]-lat)*(p[2]-lat)+(p[3]-lon)*(p[3]-lon);if(dd<bd){bd=dd;b=i;}});LP.sel=b;}
+    lpSide();lpList();
+  },
+  renderList(){
+    if(!LP.viewSet){LP.viewSet=true;VIEW.z=1;VIEW.x=0;VIEW.y=0;viewClamp();}
+    lpSide();lpList();
+  },
+  compute(){
+    if(LP.tool!==LP.lastTool){LP.lastTool=LP.tool;lpSide();lpList();
+      $("legend").innerHTML=LP.tool==="down"
+        ? `<span><i style="border-color:#c2452d"></i>Flown back to a pad</span><span><i style="border-color:#1f6f8b;border-top-style:dashed"></i>Sea landing or splashdown area</span><span><i style="border-color:#d98a1f"></i>Parachute onto land</span><span><i style="border-color:var(--ink)"></i>Point Nemo</span>`
+        : LP.tool==="cost"
+        ? `<span>Darker is cheaper for each kilogram to low orbit.</span><span><i style="border-color:var(--ink)"></i>Sites flying the rocket you picked</span><span><i style="border-color:var(--muted)"></i>Hollow: no public price</span>`
+        : `<span>Colours follow the country that runs the site.</span><span>Bigger circle: more launches in 2025</span><span><i style="border-color:var(--ink);border-top-style:dashed"></i>The lowest orbit the site you picked can reach</span>`;
+      $("th").textContent=LP.tool==="cost"?"Rocket":LP.tool==="down"?"Recovery area":"Site";
+      for(let i=0;i<4;i++) $("l"+(i+1)).textContent=(LP.tool==="cost"
+        ? ["Rockets with a public price","Cheapest for each kilogram","Dearest for each kilogram","Falcon 9, for comparison"]
+        : LP.tool==="down"
+        ? ["Recovery areas tracked","Returned to a pad or caught","Sea landings and splashdowns","Point Nemo to the nearest land"]
+        : ["Sites that reached orbit","Launch attempts in 2025","Busiest site","Share from the top three"])[i];
+    }
+    $("trace").innerHTML="";
+    if(LP.tool==="cost"){
+      const priced=LP_VEH.filter(v=>v[2]>0),pk=priced.map(LP_PERKG).sort((a,b)=>a-b),v=LP_VEH[LP.vsel],f=LP_PERKG(LP_VEH[0]);
+      setReadout([priced.length,"$"+Math.round(pk[0]).toLocaleString("en"),"$"+Math.round(pk[pk.length-1]).toLocaleString("en"),"$"+Math.round(f).toLocaleString("en")]);
+      const per=LP_PERKG(v);
+      $("why").innerHTML=`<strong style="color:var(--ink)">${v[0]}, ${v[1]}.</strong> ${v[2]?"About $"+v[2]+"m a launch for up to "+v[3].toLocaleString("en")+" kg to low orbit, which is $"+Math.round(per).toLocaleString("en")+" a kilogram.":"No price published. It can carry about "+v[3].toLocaleString("en")+" kg to low orbit."}<br><br><strong style="color:var(--ink)">How good that number is.</strong> ${v[4].charAt(0).toUpperCase()+v[4].slice(1)}.<br><br><strong style="color:var(--ink)">Flies from.</strong> ${v[5].split("|").join(". ")}.`;
+      return;
+    }
+    if(LP.tool==="down"){
+      const d=LP_DOWN[LP.dsel];
+      setReadout([LP_DOWN.length,LP_DOWN.filter(x=>x[1]==="pad").length,LP_DOWN.filter(x=>x[1]==="sea").length,"2,690 km"]);
+      $("why").innerHTML=`<strong style="color:var(--ink)">${d[0]}.</strong> ${d[5]}`;
+      return;
+    }
+    const p=LP_PADS[LP.sel],top=LP_PADS.slice().sort((a,b)=>b[6]-a[6]),share=Math.round((top[0][6]+top[1][6]+top[2][6])/LP_TOTAL*100);
+    setReadout([LP_PADS.filter(x=>x[6]>0).length,LP_TOTAL,top[0][0].split(",")[0],share+"%"]);
+    const ch=LP_CHEAP(p[0]);
+    $("why").innerHTML=`<strong style="color:var(--ink)">${p[0]}.</strong> ${p[7]}<br><br><strong style="color:var(--ink)">Who runs it.</strong> ${p[4]}. Rockets: ${p[5]}.<br><br><strong style="color:var(--ink)">What its latitude costs.</strong> At ${Math.abs(p[2]).toFixed(1)} degrees it cannot reach an orbit tilted less than about ${Math.abs(p[2]).toFixed(0)} degrees without spending fuel to turn, so an equatorial satellite launched from here pays for the turn.${ch?" The cheapest ride from this site is about $"+Math.round(ch).toLocaleString("en")+" a kilogram to low orbit.":""}`;
+  },
+  draw(){
+    drawBase();
+    const cy=la=>Y(Math.max(LAT_BOT+2,Math.min(LAT_TOP-1.5,la)));
+    if(LP.tool==="down"){
+      LP_DOWN.forEach((d,i)=>{
+        const x=X(d[3]),y=cy(d[2]),on=i===LP.dsel;
+        const col=d[1]==="grave"?colors.ink:d[1]==="pad"?"#c2452d":d[1]==="land"?"#d98a1f":"#1f6f8b";
+        if(d[4]>0){
+          const rx=Math.abs(X(d[3]+d[4])-x),ry=Math.abs(cy(d[2])-cy(d[2]+d[4]));
+          ctx.beginPath();ctx.ellipse(x,y,Math.max(4,rx),Math.max(3,ry),0,0,6.2832);
+          ctx.setLineDash(on?[]:[4,3]);ctx.strokeStyle=col;ctx.lineWidth=on?2:1;ctx.stroke();ctx.setLineDash([]);
+          ctx.globalAlpha=on?0.18:0.08;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;
+        }
+        const s=on?7:4.5;
+        ctx.beginPath();
+        if(d[1]==="grave"){ctx.moveTo(x-s,y-s);ctx.lineTo(x+s,y+s);ctx.moveTo(x+s,y-s);ctx.lineTo(x-s,y+s);ctx.strokeStyle=col;ctx.lineWidth=on?2.4:1.6;ctx.stroke();}
+        else if(d[1]==="pad"){ctx.rect(x-s*0.8,y-s*0.8,s*1.6,s*1.6);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=colors.panel;ctx.lineWidth=1;ctx.stroke();}
+        else if(d[1]==="land"){ctx.moveTo(x,y-s);ctx.lineTo(x+s,y+s*0.8);ctx.lineTo(x-s,y+s*0.8);ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=colors.panel;ctx.lineWidth=1;ctx.stroke();}
+        else{ctx.arc(x,y,s*0.75,0,6.2832);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=colors.panel;ctx.lineWidth=1;ctx.stroke();}
+        if(on){ctx.fillStyle=colors.ink;ctx.textAlign=d[3]>120?"right":"left";ctx.fillText(d[0],x+(d[3]>120?-11:11),y-9);ctx.textAlign="left";}
+      });
+      return;
+    }
+    if(LP.tool==="cost"){
+      const on=LP_VEH[LP.vsel][5].split("|");
+      const vals=LP_PADS.map(p=>LP_CHEAP(p[0])).filter(v=>v!==null),lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals);
+      LP_PADS.forEach((p,i)=>{
+        const x=X(p[3]),y=cy(p[2]),c=LP_CHEAP(p[0]),here=on.indexOf(p[0])>=0,s=here?8:5;
+        ctx.beginPath();ctx.arc(x,y,s,0,6.2832);
+        if(c===null){ctx.strokeStyle=colors.muted;ctx.lineWidth=1.2;ctx.stroke();}
+        else{const t=(Math.log(c)-Math.log(lo))/(Math.log(hi)-Math.log(lo)||1),g=Math.round(40+t*170);
+          ctx.fillStyle="rgb("+g+","+g+","+g+")";ctx.fill();ctx.strokeStyle=here?colors.ink:colors.panel;ctx.lineWidth=here?2.2:1;ctx.stroke();}
+        if(here){const k=on.indexOf(p[0]);ctx.fillStyle=colors.ink;ctx.textAlign=p[3]>120?"right":"left";ctx.fillText(p[0].split(",")[0],x+(p[3]>120?-12:12),y-10-k*12);ctx.textAlign="left";}
+      });
+      return;
+    }
+    const sel=LP_PADS[LP.sel];
+    const inc=Math.abs(sel[2]);
+    ctx.setLineDash([5,4]);ctx.strokeStyle=colors.ink;ctx.lineWidth=1;ctx.globalAlpha=0.55;
+    [inc,-inc].forEach(la=>{ctx.beginPath();ctx.moveTo(X(-180),cy(la));ctx.lineTo(X(180),cy(la));ctx.stroke();});
+    ctx.globalAlpha=1;ctx.setLineDash([]);
+    LP_PADS.forEach((p,i)=>{
+      const x=X(p[3]),y=cy(p[2]),on=i===LP.sel,r=Math.max(3.2,Math.sqrt(p[6])*1.9)*(on?1.35:1);
+      ctx.beginPath();ctx.arc(x,y,r,0,6.2832);
+      ctx.fillStyle=LP_GCOL[p[1]];ctx.globalAlpha=p[6]?0.85:0.35;ctx.fill();ctx.globalAlpha=1;
+      ctx.strokeStyle=on?colors.ink:colors.panel;ctx.lineWidth=on?2.2:1;ctx.stroke();
+      if(on){ctx.fillStyle=colors.ink;ctx.textAlign=p[3]>120?"right":"left";ctx.fillText(p[0],x+(p[3]>120?-r-6:r+6),y-r-4);ctx.textAlign="left";}
+    });
+  }
+};
+
+/* ---------- mode 6: Cooper Labs ---------- */
 const CL_SITES=[["Syria",34.6,37.6,"Dry inland sky","Radio now, laser-ready pad"],["Jordan",30.3,36.1,"Dry desert sky","Radio and laser"],["Greece",38.0,23.7,"Mixed, cloudier winters","Radio, laser with partners"],["Cyprus",35.0,33.2,"Mixed","Radio first"],["Egypt",26.5,32.0,"Dry desert sky","Radio and laser"],["Iraq",33.3,44.4,"Dry, spring dust","Radio first"],["Morocco",31.6,-7.9,"Dry","Radio and laser"],["Maldives",4.2,73.5,"Cloudy, equatorial","Radio for equatorial orbits"],["Ecuador",-0.2,-78.5,"Cloudy, equatorial","Radio for equatorial orbits"]];
 const CL={sites:CL_SITES.map(s=>({name:s[0],lat:s[1],lon:s[2],sky:s[3],use:s[4],u:unit(s[1],s[2]),on:true})),sel:0,stats:null,job:null,sl:null,lz:null,near:null,viewSet:false,done:[],results:{}};
 const CL_ALL=[];CO.forEach(c=>c.pts.forEach(p=>{if(!/^Headquarters|planned|agreed/.test(p[0])) CL_ALL.push({name:p[0],co:c.n,lat:p[1],lon:p[2],u:unit(p[1],p[2])});}));
@@ -1119,11 +1353,16 @@ function setMode(m){
   $("th").textContent=M.traceTitle||"Where the data goes";$("hh").textContent=M.stepsTitle||"How the router decides";$("sh").textContent=M.caveatsTitle||"What this leaves out";
   $("toolbar").style.display=M.static?"none":"";$("hint").style.display=M.static?"none":"";
   $("tools").style.display=M.tools.length?"":"none";$("destwrap").style.display=M.hideDest?"none":"";
+  $("speedwrap").style.display=M.hideSpeed?"none":"";$("reset").style.display=M.hideSpeed?"none":"";
   $("sidepanel").hidden=!M.side;$("maprow").classList.toggle("with-side",!!M.side);resize();SK.dirty=true;
   if(M.tools.length) setTool(M.state.tool); else if(m==="sky") $("hint").textContent="Click a satellite to see its name.";
   renderMissions();M.tick(clock.t);M.compute(performance.now());
 }
-document.querySelector(".side").addEventListener("click",e=>{const b=e.target.closest(".navbtn");if(b) setMode(b.dataset.mode);});
+const HASHOK={starlink:1,laser:1,sky:1,companies:1,launch:1};
+function modeFromHash(){const h=(location.hash||"").replace(/^#/,"");return HASHOK[h]?h:null;}
+function goMode(m){setMode(m);try{history.replaceState(null,"","#"+m);}catch(_){}}
+window.addEventListener("hashchange",()=>{const m=modeFromHash();if(m&&m!==mode) setMode(m);});
+document.querySelector(".side").addEventListener("click",e=>{const b=e.target.closest(".navbtn");if(b) goMode(b.dataset.mode);});
 $("tools").addEventListener("click",e=>{const b=e.target.closest(".tool");if(b) setTool(b.dataset.tool);});
 $("controls").addEventListener("change",e=>{const c=e.target.dataset.c;if(c){MODES[mode].onControl(c,e.target);MODES[mode].compute(performance.now());}});
 $("speed").addEventListener("change",e=>{clock.speed=+e.target.value;});
@@ -1162,7 +1401,7 @@ function frame(now){
   M.draw(now);requestAnimationFrame(frame);
 }
 function start(){
-  readColors();resize();setMode("starlink");
+  readColors();resize();setMode(modeFromHash()||"starlink");
   window.addEventListener("resize",()=>{resize();SK.dirty=true;});
   if(window.matchMedia){const mq=window.matchMedia("(prefers-color-scheme: dark)");(mq.addEventListener?mq.addEventListener.bind(mq,"change"):mq.addListener.bind(mq))(()=>{readColors();SK.dirty=true;});}
   new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});

@@ -3,9 +3,16 @@
 Route a packet through a Starlink style mesh, land it by laser, watch every active
 satellite move on its real orbit, and see who owns the ground stations underneath.
 
-Four views: Starlink mesh, Laser ground network, Every active satellite,
-Ground station companies. The Cooper Labs view is built but held back, shown in
-the nav as coming soon.
+Five views: Starlink mesh, Laser ground network, Every active satellite,
+Ground station companies, and Launch pads and reentry. The Cooper Labs view is
+built but held back, shown in the nav as coming soon.
+
+Each view can be linked to directly: add #starlink, #laser, #sky, #companies or
+#launch to the address.
+
+The launch view is a hand compiled table, not a feed: 27 orbital launch sites
+with their 2025 launch counts, 13 recovery areas including Point Nemo, and 23
+rockets with the best public price for each. Every figure says how good it is.
 
 Static site. No build step, no backend, no API keys.
 
