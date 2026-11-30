@@ -4,68 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Route a packet through the mesh</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+
 <style>
 :root{
-  --paper:#EDF2F5; --panel:#FFFFFF; --ink:#12263A; --muted:#566777; --line:#C9D5DD;
-  --sea:#E4ECF1; --land:#CBD8E0; --grat:#D6E1E8;
-  --radio:#0B7A75; --laser:#C2185B; --fibre:#B86E00; --sat:#12263A; --dead:#B00020; --accent:#1F5FBF; --done:#1B7F4B; --cloud:#8A98A5;
+  --paper:#fff; --panel:#fff; --ink:#000; --muted:#555; --line:#000;
+  --sea:#fff; --land:#eee; --grat:#e2e2e2;
+  --radio:#000; --laser:#666; --fibre:#000; --sat:#000; --dead:#aaa; --accent:#000; --done:#555; --cloud:#aaa;
+  color-scheme:light;
   box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --paper:#0D1822; --panel:#132230; --ink:#E7EEF4; --muted:#9FB0BF; --line:#2A3D4E;
-    --sea:#0F1D2A; --land:#22374A; --grat:#182B3B;
-    --radio:#3CCFC4; --laser:#FF5C93; --fibre:#F2B544; --sat:#C9D8E4; --dead:#FF6B6B; --accent:#7FB2FF; --done:#5BD397; --cloud:#6E8192;
-  }
-}
-:root[data-theme="dark"]{
-  color-scheme:dark;
-  --paper:#0D1822; --panel:#132230; --ink:#E7EEF4; --muted:#9FB0BF; --line:#2A3D4E;
-  --sea:#0F1D2A; --land:#22374A; --grat:#182B3B;
-  --radio:#3CCFC4; --laser:#FF5C93; --fibre:#F2B544; --sat:#C9D8E4; --dead:#FF6B6B; --accent:#7FB2FF; --done:#5BD397; --cloud:#6E8192;
-}
 *,*::before,*::after{box-sizing:inherit}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:"Barlow","Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.45}
+html{font-size:13px;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Verdana,Geneva,sans-serif;font-size:13px;line-height:1.62}
 .wrap{max-width:1320px;margin:0 auto;padding:18px 16px 40px}
 .shell{display:grid;grid-template-columns:212px minmax(0,1fr);gap:20px;align-items:start}
 .side{position:sticky;top:calc(12px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px}
 .side h2{font-size:.95rem;color:var(--muted);font-weight:600;margin:4px 2px 2px}
-.navbtn{appearance:none;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer}
-.navbtn strong{display:block;font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;font-size:1.12rem;line-height:1.15}
+.navbtn{appearance:none;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:0;padding:10px 12px;cursor:pointer}
+.navbtn strong{display:block;font-family:Verdana,Geneva,sans-serif;font-size:13px;font-weight:bold;line-height:1.3}
 .navbtn span{display:block;font-size:.85rem;color:var(--muted);margin-top:2px}
-.navbtn[aria-current="page"]{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+.navbtn[aria-current="page"]{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
 .navbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-h1,h2,.num,.tool,.readout b{font-family:"Barlow Semi Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif}
-h1{font-size:clamp(1.7rem,4.2vw,2.6rem);line-height:1.05;margin:0 0 6px;font-weight:700;letter-spacing:-0.01em}
+h1,h2,.num,.tool,.readout b{font-family:Verdana,Geneva,sans-serif}
+h1{font-size:19px;line-height:1.25;margin:0 0 6px;font-weight:bold;letter-spacing:0}
 .dek{margin:0 0 14px;color:var(--muted);max-width:62ch}
-h2{font-size:1.25rem;margin:0 0 8px;font-weight:700}
+h2{font-size:15px;margin:0 0 8px;font-weight:bold}
 .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:10px}
-.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
-.tool{appearance:none;border:0;background:transparent;color:var(--ink);font-size:.98rem;font-weight:600;padding:7px 11px;cursor:pointer;border-right:1.5px solid var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:0;overflow:hidden}
+.tool{appearance:none;border:0;background:transparent;color:var(--ink);font-size:.98rem;font-weight:600;padding:7px 11px;cursor:pointer;border-right:1px solid var(--ink)}
 .tool:last-child{border-right:0}
 .tool[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .tool:focus-visible,select:focus-visible,.switch input:focus-visible+span,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 label.ctl{display:inline-flex;align-items:center;gap:7px;font-weight:500;font-size:.95rem}
-select{font:inherit;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:6px;padding:5px 8px}
+select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:0;padding:5px 8px}
 .switch{display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
 .switch input{position:absolute;opacity:0;width:1px;height:1px}
-.switch span{width:44px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:background .15s}
-.switch span::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--panel);transition:left .15s}
+.switch span{width:44px;height:24px;border-radius:0;background:var(--line);position:relative;transition:background .15s}
+.switch span::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:0;background:var(--panel);transition:left .15s}
 .switch input:checked+span{background:var(--laser)}
 .switch input:checked+span::after{left:23px}
-.mapbox{background:var(--sea);border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;position:relative}
+.mapbox{background:var(--sea);border:1px solid var(--ink);border-radius:0;overflow:hidden;position:relative}
 canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
 canvas.panning{cursor:grabbing}
 .zoomctl{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px}
-.zoomctl button{appearance:none;width:34px;height:34px;border:1.5px solid var(--ink);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:1.2rem;font-weight:700;line-height:1;cursor:pointer}
+.zoomctl button{appearance:none;width:34px;height:34px;border:1px solid var(--ink);border-radius:0;background:var(--panel);color:var(--ink);font:inherit;font-size:1.2rem;font-weight:700;line-height:1;cursor:pointer}
 .zoomctl button.fit{font-size:.72rem}
 .zoomctl button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .zoomctl button:disabled{opacity:.4;cursor:default}
-.hint{position:absolute;left:10px;bottom:8px;font-size:.82rem;color:var(--muted);background:color-mix(in srgb,var(--panel) 82%,transparent);padding:2px 8px;border-radius:4px;max-width:calc(100% - 20px)}
-.readout{display:grid;grid-template-columns:repeat(4,1fr);border:1.5px solid var(--ink);border-top:0;border-radius:0 0 8px 8px;margin-top:-6px;padding-top:6px;background:var(--panel)}
+.hint{position:absolute;left:10px;bottom:8px;font-size:.82rem;color:var(--muted);background:color-mix(in srgb,var(--panel) 82%,transparent);padding:2px 8px;border-radius:0;max-width:calc(100% - 20px)}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--ink);border-top:0;border-radius:0;margin-top:-6px;padding-top:6px;background:var(--panel)}
 .readout div{padding:8px 12px;border-right:1px solid var(--line);min-width:0}
 .readout div:last-child{border-right:0}
 .readout b{display:block;font-size:1.45rem;line-height:1.1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -73,11 +60,11 @@ canvas.panning{cursor:grabbing}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin:10px 2px 18px}
 .legend i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:0;padding:14px 16px}
 ol.missions{list-style:none;margin:0;padding:0;counter-reset:m}
 ol.missions li{counter-increment:m;display:grid;grid-template-columns:30px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 ol.missions li:first-child{border-top:0}
-ol.missions li::before{content:counter(m);font-family:"Barlow Semi Condensed",Arial,sans-serif;font-weight:700;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--muted);color:var(--muted);display:grid;place-items:center;font-size:.95rem}
+ol.missions li::before{content:counter(m);font-family:Verdana,Geneva,sans-serif;font-weight:700;width:28px;height:28px;border-radius:0;border:1px solid var(--muted);color:var(--muted);display:grid;place-items:center;font-size:.95rem}
 ol.missions li.now::before{border-color:var(--accent);color:var(--accent)}
 ol.missions li.done::before{content:"✓";background:var(--done);border-color:var(--done);color:var(--panel)}
 ol.missions strong{display:block;font-weight:600}
@@ -87,7 +74,7 @@ ol.missions .result{color:var(--done);font-size:.9rem;font-weight:500}
 ol.trace{margin:0;padding:0;list-style:none}
 ol.trace li{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:.95rem}
 ol.trace li:first-child{border-top:0}
-ol.trace .dot{width:10px;height:10px;border-radius:50%;align-self:center}
+ol.trace .dot{width:10px;height:10px;border-radius:0;align-self:center}
 ol.trace .ms{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 .empty{color:var(--muted);margin:4px 0}
 .why{margin:10px 0 0;font-size:.92rem;color:var(--muted)}
@@ -95,16 +82,16 @@ ol.steps{margin:0;padding-left:20px} ol.steps li{margin-bottom:7px}
 .small{font-size:.88rem;color:var(--muted)}
 .maprow{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
 .maprow.with-side{grid-template-columns:minmax(0,1fr) 300px}
-.sidepanel{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:10px 12px;font-size:.92rem;overflow:auto}
+.sidepanel{background:var(--panel);border:1px solid var(--ink);border-radius:0;padding:10px 12px;font-size:.92rem;overflow:auto}
 .sidepanel select{width:100%;margin:0 0 8px}
-.sidepanel h3{font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;font-size:1.05rem;margin:0 0 6px}
+.sidepanel h3{font-family:Verdana,Geneva,sans-serif;font-size:1.05rem;margin:0 0 6px}
 .sidepanel h3+p{margin:0 0 6px;color:var(--muted);font-size:.82rem}
 .strow{display:flex;align-items:center;gap:7px;padding:3px 0}
 .strow label{display:flex;align-items:center;gap:7px;flex:1;min-width:0;cursor:pointer}
 .strow input{width:16px;height:16px;accent-color:var(--accent);flex:none}
 .strow .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .strow .ct{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.82rem}
-.strow .sw{width:10px;height:10px;border-radius:2px;flex:none}
+.strow .sw{width:10px;height:10px;border-radius:0;flex:none}
 .strow button{appearance:none;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:1rem;padding:0 4px}
 .sidepanel hr{border:0;border-top:1px solid var(--line);margin:9px 0}
 .sidepanel .plain{width:100%;margin-top:6px}
@@ -117,23 +104,23 @@ ol.passlist svg{display:block}
 .assume{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;margin:4px 0 10px;font-size:.92rem;color:var(--ink)}
 .assume input[type=range]{width:100%;accent-color:var(--accent)}
 .assume output{font-variant-numeric:tabular-nums;font-weight:600;min-width:52px;text-align:right}
-.earn{font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;font-size:1.7rem;font-weight:700;color:var(--ink);line-height:1.1}
+.earn{font-family:Verdana,Geneva,sans-serif;font-size:1.7rem;font-weight:700;color:var(--ink);line-height:1.1}
 @media (max-width:560px){.maprow.with-side{grid-template-columns:1fr}}
 @media (max-width:760px){ol.passlist li{grid-template-columns:1.2fr .7fr .8fr .8fr;}ol.passlist li>:nth-child(n+5){display:none}}
-.ptabs{display:flex;border:1.5px solid var(--ink);border-radius:7px;overflow:hidden;margin:0 0 10px}
-.ptab{flex:1;appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;font-size:1.02rem;padding:7px 4px;cursor:pointer}
-.ptab+.ptab{border-left:1.5px solid var(--ink)}
+.ptabs{display:flex;border:1px solid var(--ink);border-radius:0;overflow:hidden;margin:0 0 10px}
+.ptab{flex:1;appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-family:Verdana,Geneva,sans-serif;font-weight:700;font-size:1.02rem;padding:7px 4px;cursor:pointer}
+.ptab+.ptab{border-left:1px solid var(--ink)}
 .ptab[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-.big{font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;font-size:1.35rem;font-weight:700;line-height:1.1;margin:0}
+.big{font-family:Verdana,Geneva,sans-serif;font-size:1.35rem;font-weight:700;line-height:1.1;margin:0}
 .big+p{margin:0 0 8px;color:var(--muted);font-size:.82rem}
-.srch{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:7px 9px;margin:0 0 6px}
+.srch{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:0;padding:7px 9px;margin:0 0 6px}
 .srch:focus-visible,.ptab:focus-visible,.onlybtn:focus-visible,.conm:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .frow{display:flex;gap:6px;align-items:center;margin:0 0 6px}
 .frow select{flex:1;margin:0}
-.rows .strow{padding:5px 4px;border-radius:5px;min-height:32px}
+.rows .strow{padding:5px 4px;border-radius:0;min-height:32px}
 .rows .strow:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .rows .strow input{width:18px;height:18px}
-.onlybtn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:.74rem;font-weight:600;border-radius:4px;padding:1px 6px;cursor:pointer;visibility:hidden}
+.onlybtn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:.74rem;font-weight:600;border-radius:0;padding:1px 6px;cursor:pointer;visibility:hidden}
 .rows .strow:hover .onlybtn,.onlybtn:focus-visible{visibility:visible}
 @media (hover:none){.onlybtn{visibility:visible}}
 .conm{appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;flex:1;min-width:0;cursor:pointer;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -145,20 +132,20 @@ ol.scorelist li:first-child{border-top:0;color:var(--muted);font-size:.8rem}
 ol.scorelist li.off{opacity:.45}
 ol.scorelist b{font-weight:600}
 ol.gain{margin:0;padding-left:20px;color:var(--ink)} ol.gain li{margin-bottom:9px} ol.gain strong{font-weight:600}
-ol.gain .n{font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;font-size:1.08rem}
+ol.gain .n{font-family:Verdana,Geneva,sans-serif;font-weight:700;font-size:1.08rem}
 @media (max-width:760px){ol.scorelist li{grid-template-columns:1fr 1.5fr .8fr}ol.scorelist li>:nth-child(n+4){display:none}}
 ol.sitelist{list-style:none;margin:0;padding:0;columns:2;column-gap:18px;font-size:.93rem}
 ol.sitelist li{padding:3px 0;border-bottom:1px solid var(--line);break-inside:avoid}
 .btnrow{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 6px}
-.mini{appearance:none;font:inherit;font-size:.8rem;font-weight:600;padding:3px 8px;border:1.5px solid var(--line);border-radius:5px;background:transparent;color:var(--ink);cursor:pointer}
+.mini{appearance:none;font:inherit;font-size:.8rem;font-weight:600;padding:3px 8px;border:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);cursor:pointer}
 .mini:hover{border-color:var(--ink)}
-.fseg{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;margin:0 0 6px}
+.fseg{display:flex;border:1px solid var(--ink);border-radius:0;overflow:hidden;margin:0 0 6px}
 .fbtn{flex:1;appearance:none;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;font-size:.86rem;padding:5px 4px;cursor:pointer}
-.fbtn+.fbtn{border-left:1.5px solid var(--ink)}
+.fbtn+.fbtn{border-left:1px solid var(--ink)}
 .fbtn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .mini:focus-visible,.fbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .colist{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
-.cobtn{appearance:none;width:100%;text-align:left;font:inherit;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:6px;padding:7px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cobtn{appearance:none;width:100%;text-align:left;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:0;padding:7px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .cobtn b{font-weight:600}
 .cobtn span{font-size:.82rem;color:var(--muted);white-space:nowrap}
 .cobtn[aria-pressed="true"]{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
@@ -166,7 +153,7 @@ ol.sitelist li{padding:3px 0;border-bottom:1px solid var(--line);break-inside:av
 dl.facts{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0 0 10px;font-size:.95rem}
 dl.facts dt{color:var(--muted)}
 dl.facts dd{margin:0}
-button.plain{font:inherit;font-weight:600;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button.plain{font:inherit;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:0;padding:6px 10px;cursor:pointer}
 @media (max-width:900px){
   .shell{grid-template-columns:1fr}
   .side{position:static;flex-direction:row;flex-wrap:wrap}
@@ -777,7 +764,7 @@ const CO=[
   us:"Supplier and possible tenant: it needs clear-sky sites, and has none between Greece and Oman.",
   pts:[["Rennes",48.1,-1.7],["Greece (three sites)",39.6,22.9],["Perth area",-31.9,115.9],["Jeju",33.4,126.5],["Oman (planned, 2028)",22.5,57.5]],note:"The six operating stations (Greece’s three drawn as one) plus the Oman order."}
 ];
-const CO_COL=["#4C8DF0","#2FA86A","#D98E1F","#8A98A5","#E0508A","#8E6CF0","#18A7A0","#E0524F","#F0792B","#B7A21A","#C06BD0","#5FA85F","#2BB3C8"];
+const CO_COL=["#000","#777","#bbb","#333","#999","#ddd","#555","#888","#aaa","#222","#666","#cccccc","#444"];
 const coReal=c=>c.pts.filter(p=>!/^Headquarters/.test(p[0]));
 const CS={sel:0,on:CO.map(()=>true),done:[],results:{}};
 function coSide(){
@@ -792,7 +779,7 @@ MODES.companies={
   dek:"Thirteen companies that matter in satellite ground stations, with every station we could confirm from public sources. Tick companies on the right to draw them together, and click a name for its profile.",
   tools:[],controls:()=>"",static:true,side:true,
   labels:["Sites","Antennas","Type","Headquarters"],
-  legend:`<span>Colours follow the company list on the right of the map.</span><span><i style="border-color:var(--ink)"></i>Large markers: the company you clicked</span><span><i style="border-color:var(--accent)"></i>Square: headquarters only</span>`,
+  legend:`<span>Shades follow the company list on the right of the map.</span><span><i style="border-color:var(--ink)"></i>Large markers: the company you clicked</span><span><i style="border-color:var(--accent)"></i>Square: headquarters only</span>`,
   listTitle:"Sites",traceTitle:"Company profile",stepsTitle:"Four ways to make money on the ground",caveatsTitle:"What this leaves out",
   steps:`<li><strong>Own the network.</strong> Build stations and sell passes or dedicated antennas (KSAT, SSC, Leaf Space, Contec, Viasat).</li>
    <li><strong>Sell the cloud.</strong> Put antennas beside data centres and charge by the minute (AWS).</li>
@@ -824,8 +811,8 @@ MODES.companies={
 /* ---------- mode 4: every active satellite, with pass prediction ---------- */
 const SKP=skyPrep(SKY);skyMask(SKP,10);
 const SK_TYN=SKY.tyN,SK_CON=SKY.coN;
-const SK_TYCOL=["#8A98A5","#2FA86A","#8E6CF0","#18A7A0","#E0508A","#D98E1F","#4C8DF0","#2BB3C8","#E0524F","#F0792B","ink","#9AA6B2"];
-const SK_PAL=["#4C8DF0","#2FA86A","#E0508A","#D98E1F","#8E6CF0","#18A7A0","#E0524F","#F0792B","#2BB3C8","#B7A21A","#C06BD0","#5FA85F"];
+const SK_TYCOL=["#aaa","#444","#888","#222","#666","#ccc","#333","#999","#555","#bbb","ink","#ddd"];
+const SK_PAL=["#aaa","#444","#888","#222","#666","#ccc","#333","#999","#555","#bbb","#000","#ddd"];
 const SK_COCOL=SK_CON.map((n,i)=>i===0?"#8A98A5":i===SK_CON.length-1?"#9AA6B2":SK_PAL[(i-1)%SK_PAL.length]);
 const SK_TYCOUNT=SK_TYN.map(()=>0),SK_COCOUNT=SK_CON.map(()=>0);for(let i=0;i<SKP.N;i++){SK_TYCOUNT[SKP.ty[i]]++;SK_COCOUNT[SKP.co[i]]++;}
 const SK_SITES=[["Syria",34.6,37.6,true],["Jordan",30.3,36.1,true],["Greece",38.0,23.7,true],["Cyprus",35.0,33.2,false],["Egypt",26.5,32.0,false],["Iraq",33.3,44.4,false],["Morocco",31.6,-7.9,false],["Maldives",4.2,73.5,false],["Ecuador",-0.2,-78.5,false]];
@@ -918,7 +905,7 @@ MODES.sky={
   dek:SKP.N.toLocaleString("en")+" satellites, placed where their published orbits put them now. The panel on the right has two tabs: one to filter satellites by type or company, one to choose ground stations. The prediction counts passes by the ticked satellites over the ticked stations.",
   tools:[],controls:()=>"",hideDest:true,side:true,
   labels:["Satellites shown","Ticked low-orbit satellites over the stations now","Passes in the next 24 hours","Satellite-minutes in view per day"],
-  legend:`<span>Colours follow the satellite list on the right of the map.</span><span><i style="border-color:var(--ink)"></i>Outlined: in view of a ticked station now</span><span><i style="border-color:var(--accent);border-top-style:dashed"></i>Station horizon for a satellite at 550 km</span>`,
+  legend:`<span>Shades follow the satellite list on the right of the map.</span><span><i style="border-color:var(--ink)"></i>Outlined: in view of a ticked station now</span><span><i style="border-color:var(--accent);border-top-style:dashed"></i>Station horizon for a satellite at 550 km</span>`,
   listTitle:"Passes over each station, next 24 hours",traceTitle:"What the passes could earn",stepsTitle:"How the prediction works",caveatsTitle:"What this leaves out",
   steps:`<li><strong>Start from published orbits.</strong> Every tracked satellite has public orbit numbers, issued by the US Space Force and shared by CelesTrak.</li>
    <li><strong>Pick who counts.</strong> Only the satellite groups you tick are used, and only those in low orbit, because high-orbit satellites do not pass overhead.</li>
