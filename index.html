@@ -1419,6 +1419,7 @@ function setMode(m){
   canvas.parentElement.style.background=M.chart?"var(--paper)":"var(--sea)";
   $("tools").style.display=M.tools.length?"":"none";$("destwrap").style.display=M.hideDest?"none":"";
   $("speedwrap").style.display=M.hideSpeed?"none":"";$("reset").style.display=M.hideSpeed?"none":"";
+  {const dl=document.getElementById("dataline");if(dl) dl.style.display=(m==="sky")?"":"none";}
   $("sidepanel").hidden=!M.side;$("maprow").classList.toggle("with-side",!!M.side);resize();SK.dirty=true;
   if(M.tools.length) setTool(M.state.tool); else if(m==="sky") $("hint").textContent="Click a satellite to see its name."; else $("hint").textContent=M.hint||"";
   renderMissions();M.tick(clock.t);M.compute(performance.now());
