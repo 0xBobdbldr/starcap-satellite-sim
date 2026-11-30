@@ -63,5 +63,7 @@ White paper, black ink, Verdana, hairline rules, square corners, no webfont,
 no em dashes. The whole look hangs off the custom properties in `:root`, and the
 map reads the same values, so the palette is the one place to change it.
 
-Colour is shade: operators, types and companies are told apart by greys and by
-the swatch beside each name in the list.
+The page chrome is black on white. The map is the exception: the sea, the land
+and the data markers are coloured, so the Earth reads as the Earth and the
+operators, types and companies are told apart by hue and by the swatch beside
+each name in the list.

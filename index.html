@@ -8,8 +8,8 @@
 <style>
 :root{
   --paper:#fff; --panel:#fff; --ink:#000; --muted:#555; --line:#000;
-  --sea:#fff; --land:#eee; --grat:#e2e2e2;
-  --radio:#000; --laser:#666; --fibre:#000; --sat:#000; --dead:#aaa; --accent:#000; --done:#555; --cloud:#aaa;
+  --sea:#cfe2f0; --land:#efe3c4; --grat:#b4c9d8;
+  --radio:#c2452d; --laser:#1f6f8b; --fibre:#2f7a3f; --sat:#111; --dead:#b3b3b3; --accent:#c2452d; --done:#2f7a3f; --cloud:#8fa0ad;
   color-scheme:light;
   box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
@@ -785,7 +785,7 @@ const CO=[
   us:"Supplier and possible tenant: it needs clear-sky sites, and has none between Greece and Oman.",
   pts:[["Rennes",48.1,-1.7],["Greece (three sites)",39.6,22.9],["Perth area",-31.9,115.9],["Jeju",33.4,126.5],["Oman (planned, 2028)",22.5,57.5]],note:"The six operating stations (Greece’s three drawn as one) plus the Oman order."}
 ];
-const CO_COL=["#000","#777","#bbb","#333","#999","#ddd","#555","#888","#aaa","#222","#666","#cccccc","#444"];
+const CO_COL=["#c2452d","#1f6f8b","#2f7a3f","#6b3fa0","#d98a1f","#a8324a","#4f7a28","#8c6239","#b05ca8","#0f5c8c","#7a8b99","#c9a227","#5a6e7f"];
 const coReal=c=>c.pts.filter(p=>!/^Headquarters/.test(p[0]));
 const CS={sel:0,on:CO.map(()=>true),done:[],results:{}};
 function coSide(){
@@ -800,7 +800,7 @@ MODES.companies={
   dek:"Thirteen companies that matter in satellite ground stations, with every station we could confirm from public sources. Tick companies on the right to draw them together, and click a name for its profile.",
   tools:[],controls:()=>"",static:true,side:true,
   labels:["Sites","Antennas","Type","Headquarters"],
-  legend:`<span>Shades follow the company list on the right of the map.</span><span><i style="border-color:var(--ink)"></i>Large markers: the company you clicked</span><span><i style="border-color:var(--accent)"></i>Square: headquarters only</span>`,
+  legend:`<span>Colours follow the company list on the right of the map.</span><span><i style="border-color:var(--ink)"></i>Large markers: the company you clicked</span><span><i style="border-color:var(--accent)"></i>Square: headquarters only</span>`,
   listTitle:"Sites",traceTitle:"Company profile",stepsTitle:"Four ways to make money on the ground",caveatsTitle:"What this leaves out",
   steps:`<li><strong>Own the network.</strong> Build stations and sell passes or dedicated antennas (KSAT, SSC, Leaf Space, Contec, Viasat).</li>
    <li><strong>Sell the cloud.</strong> Put antennas beside data centres and charge by the minute (AWS).</li>
@@ -832,8 +832,8 @@ MODES.companies={
 /* ---------- mode 4: every active satellite, with pass prediction ---------- */
 const SKP=skyPrep(SKY);skyMask(SKP,10);
 const SK_TYN=SKY.tyN,SK_CON=SKY.coN;
-const SK_TYCOL=["#aaa","#444","#888","#222","#666","#ccc","#333","#999","#555","#bbb","ink","#ddd"];
-const SK_PAL=["#aaa","#444","#888","#222","#666","#ccc","#333","#999","#555","#bbb","#000","#ddd"];
+const SK_TYCOL=["#8fb8d6","#c2452d","#2f7a3f","#6b3fa0","#d98a1f","#1f6f8b","#a8324a","#4f7a28","#8c6239","#111","#b05ca8","#7a8b99"];
+const SK_PAL=["#c2452d","#1f6f8b","#2f7a3f","#6b3fa0","#d98a1f","#a8324a","#4f7a28","#8c6239","#b05ca8","#0f5c8c","#c9a227","#5a6e7f"];
 const SK_COCOL=SK_CON.map((n,i)=>i===0?"#8A98A5":i===SK_CON.length-1?"#9AA6B2":SK_PAL[(i-1)%SK_PAL.length]);
 const SK_TYCOUNT=SK_TYN.map(()=>0),SK_COCOUNT=SK_CON.map(()=>0);for(let i=0;i<SKP.N;i++){SK_TYCOUNT[SKP.ty[i]]++;SK_COCOUNT[SKP.co[i]]++;}
 const SK_SITES=[["Syria",34.6,37.6,true],["Jordan",30.3,36.1,true],["Greece",38.0,23.7,true],["Cyprus",35.0,33.2,false],["Egypt",26.5,32.0,false],["Iraq",33.3,44.4,false],["Morocco",31.6,-7.9,false],["Maldives",4.2,73.5,false],["Ecuador",-0.2,-78.5,false]];
@@ -926,7 +926,7 @@ MODES.sky={
   dek:SKP.N.toLocaleString("en")+" satellites, placed where their published orbits put them now. The panel on the right has two tabs: one to filter satellites by type or company, one to choose ground stations. The prediction counts passes by the ticked satellites over the ticked stations.",
   tools:[],controls:()=>"",hideDest:true,side:true,
   labels:["Satellites shown","Ticked low-orbit satellites over the stations now","Passes in the next 24 hours","Satellite-minutes in view per day"],
-  legend:`<span>Shades follow the satellite list on the right of the map.</span><span><i style="border-color:var(--ink)"></i>Outlined: in view of a ticked station now</span><span><i style="border-color:var(--accent);border-top-style:dashed"></i>Station horizon for a satellite at 550 km</span>`,
+  legend:`<span>Colours follow the satellite list on the right of the map.</span><span><i style="border-color:var(--ink)"></i>Outlined: in view of a ticked station now</span><span><i style="border-color:var(--accent);border-top-style:dashed"></i>Station horizon for a satellite at 550 km</span>`,
   listTitle:"Passes over each station, next 24 hours",traceTitle:"What the passes could earn",stepsTitle:"How the prediction works",caveatsTitle:"What this leaves out",
   steps:`<li><strong>Start from published orbits.</strong> Every tracked satellite has public orbit numbers, issued by the US Space Force and shared by CelesTrak.</li>
    <li><strong>Pick who counts.</strong> Only the satellite groups you tick are used, and only those in low orbit, because high-orbit satellites do not pass overhead.</li>
