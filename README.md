@@ -3,8 +3,9 @@
 Route a packet through a Starlink style mesh, land it by laser, watch every active
 satellite move on its real orbit, and see who owns the ground stations underneath.
 
-Five views: Starlink mesh, Laser ground network, Every active satellite,
-Ground station companies, Cooper Labs.
+Four views: Starlink mesh, Laser ground network, Every active satellite,
+Ground station companies. The Cooper Labs view is built but held back, shown in
+the nav as coming soon.
 
 Static site. No build step, no backend, no API keys.
 
