@@ -1233,7 +1233,7 @@ MODES.cost={
   dek:"List price divided by payload, for one workhorse rocket per provider, every year from 2016 to now. Read the shape, not the exact number: almost nobody pays list, and the cheapest line on the chart has flown twice.",
   tools:[],controls:()=>"",static:true,hideBar:true,side:true,chart:true,
   labels:["Providers on the chart","Cheapest for each kilogram now","Dearest for each kilogram now","Median change since 2016"],
-  legend:`<span>Each line is one provider. The scale is logarithmic, so a straight fall is a steady percentage fall.</span><span>A step is a new rocket replacing an old one.</span>`,
+  legend:`<span>Each line is one provider. The scale is logarithmic, so a straight fall is a steady percentage fall.</span><span>A step is a new rocket replacing an old one.</span><span>Hover the chart to read every price in that year. Click a line to pick that provider.</span>`,
   listTitle:"Price for each kilogram, then and now",traceTitle:"Provider",stepsTitle:"What the chart is telling you",caveatsTitle:"How good these numbers are",
   steps:`<li><strong>The famous fall is not in these lines.</strong> Falcon 9's own list price has risen since 2016. What changed the market was not SpaceX cutting its price, it was SpaceX setting a price everyone else had to climb down to.</li>
    <li><strong>The drops are new vehicles, not discounts.</strong> Every step down on this chart is one rocket replacing another: H3 for H-IIA, Vulcan for Atlas V, Ariane 6 for Ariane 5.</li>
@@ -1254,13 +1254,11 @@ MODES.cost={
     $("why").innerHTML=`<strong style="color:var(--ink)">${s[0]}.</strong> About $${Math.round(v1).toLocaleString("en")} for each kilogram to low orbit today.<br><br><strong style="color:var(--ink)">How the number is built.</strong> ${s[3]}`;
   },
   draw(){
-    const w=W,h=Hh,narrow=w<620,L=narrow?46:58,R=narrow?12:186,T=18,B=30;
+    const g=cqGeom(),w=g.w,h=g.h,narrow=g.narrow,L=g.L,R=g.R,T=g.T,B=g.B,px=g.px,py=g.py;
+    const hv=CHOVER?cqNear(CHOVER):null,live=(hv&&hv.inside&&hv.best>=0)?hv:null;
     ctx.setTransform(DPR,0,0,DPR,0,0);
     ctx.fillStyle=colors.paper;ctx.fillRect(0,0,w,h);
     ctx.font="11px Verdana, Geneva, sans-serif";ctx.textBaseline="middle";
-    const lo=1000,hi=30000;
-    const py=v=>T+(Math.log(hi)-Math.log(v))/(Math.log(hi)-Math.log(lo))*(h-T-B);
-    const px=y=>L+(y-CQ_Y0)/(CQ_Y1-CQ_Y0)*(w-L-R);
     [1000,2000,5000,10000,20000].forEach(v=>{
       const y=py(v);ctx.strokeStyle=colors.grat;ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();
@@ -1272,9 +1270,17 @@ MODES.cost={
       ctx.fillStyle=colors.muted;ctx.fillText(y,x,h-B+13);}
     ctx.strokeStyle=colors.ink;ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(L,h-B);ctx.lineTo(w-R,h-B);ctx.stroke();
+    /* the year the pointer is on */
+    if(live){
+      const x=px(live.yr);
+      ctx.setLineDash([4,3]);ctx.strokeStyle=colors.ink;ctx.globalAlpha=0.5;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,h-B);ctx.stroke();
+      ctx.setLineDash([]);ctx.globalAlpha=1;
+    }
     const lab=[];
     CQ.forEach((s,i)=>{
-      const on=i===CS2.sel;ctx.strokeStyle=s[1];ctx.lineWidth=on?2.6:1.3;ctx.globalAlpha=on?1:0.55;
+      const on=i===CS2.sel,hot=!!(live&&live.best===i);
+      ctx.strokeStyle=s[1];ctx.lineWidth=on?2.6:hot?2.2:1.3;ctx.globalAlpha=(on||hot)?1:0.55;
       ctx.beginPath();let started=false,lastX=0,lastY=0;
       for(let y=s[2][0][0];y<=CQ_Y1;y++){const v=CQ_AT(s,y);if(v===null) continue;
         const x=px(y),yy=py(v);
@@ -1283,7 +1289,10 @@ MODES.cost={
       ctx.stroke();
       ctx.beginPath();ctx.arc(lastX,lastY,on?4:2.6,0,6.2832);ctx.fillStyle=s[1];ctx.fill();
       ctx.globalAlpha=1;
-      lab.push({y:lastY,ly:lastY,c:s[1],t:s[0].split(",")[0],on:on});
+      if(live){const v=CQ_AT(s,live.yr);
+        if(v!==null){ctx.beginPath();ctx.arc(px(live.yr),py(v),hot?4.5:2.8,0,6.2832);
+          ctx.fillStyle=s[1];ctx.fill();ctx.strokeStyle=colors.paper;ctx.lineWidth=1;ctx.stroke();}}
+      lab.push({y:lastY,ly:lastY,c:s[1],t:s[0].split(",")[0],on:on||hot});
     });
     /* push the end labels apart so none sits on another */
     if(narrow) lab.length=0;   /* no room for end labels on a phone, the list below names them */
@@ -1301,9 +1310,55 @@ MODES.cost={
     });
     ctx.fillStyle=colors.muted;ctx.textAlign="left";
     ctx.fillText(narrow?"Dollars a kilogram, log scale":"Dollars for each kilogram to low orbit, log scale",L+4,T+4);
+    /* every price in the year under the pointer */
+    if(live){
+      const rows=CQ.map((s,i)=>({i:i,n:s[0],c:s[1],v:CQ_AT(s,live.yr)})).filter(r=>r.v!==null).sort((a,b)=>a.v-b.v);
+      const bw=narrow?172:226,rh=14,bh=26+rows.length*rh+6;
+      let bx=px(live.yr)+14,by=Math.min(Math.max(T+4,CHOVER[1]-bh/2),Math.max(T+4,h-B-bh-2));
+      if(bx+bw>w-R-2) bx=px(live.yr)-14-bw;
+      if(bx<L+2) bx=L+2;
+      ctx.fillStyle=colors.paper;ctx.globalAlpha=0.97;ctx.fillRect(bx,by,bw,bh);ctx.globalAlpha=1;
+      ctx.strokeStyle=colors.ink;ctx.lineWidth=1;ctx.strokeRect(bx+0.5,by+0.5,bw,bh);
+      ctx.fillStyle=colors.ink;ctx.textAlign="left";
+      ctx.font="bold 11px Verdana, Geneva, sans-serif";
+      ctx.fillText(live.yr+", dollars a kilogram",bx+8,by+14);
+      ctx.font="11px Verdana, Geneva, sans-serif";
+      rows.forEach((r,k)=>{
+        const y=by+28+k*rh+rh/2,hot=r.i===live.best;
+        ctx.fillStyle=r.c;ctx.fillRect(bx+8,y-4,8,8);
+        ctx.fillStyle=hot?colors.ink:colors.muted;
+        ctx.font=(hot?"bold ":"")+"11px Verdana, Geneva, sans-serif";
+        ctx.textAlign="left";ctx.fillText(r.n.split(",")[0],bx+22,y);
+        ctx.textAlign="right";ctx.fillText("$"+Math.round(r.v).toLocaleString("en"),bx+bw-8,y);
+        ctx.textAlign="left";ctx.font="11px Verdana, Geneva, sans-serif";
+      });
+    }
     ctx.textBaseline="alphabetic";
   }
 };
+/* the chart geometry, shared by the drawing and the pointer */
+function cqGeom(){
+  const w=W,h=Hh,narrow=w<620,L=narrow?46:58,R=narrow?12:186,T=18,B=30,lo=1000,hi=30000;
+  return {w:w,h:h,narrow:narrow,L:L,R:R,T:T,B:B,
+    py:v=>T+(Math.log(hi)-Math.log(v))/(Math.log(hi)-Math.log(lo))*(h-T-B),
+    px:y=>L+(y-CQ_Y0)/(CQ_Y1-CQ_Y0)*(w-L-R)};
+}
+/* which year and which line the pointer is nearest */
+function cqNear(p){
+  const g=cqGeom();
+  const yr=Math.max(CQ_Y0,Math.min(CQ_Y1,Math.round(CQ_Y0+(p[0]-g.L)/(g.w-g.L-g.R)*(CQ_Y1-CQ_Y0))));
+  let best=-1,bd=1e9;
+  CQ.forEach((s,i)=>{const v=CQ_AT(s,yr);if(v===null) return;const d=Math.abs(g.py(v)-p[1]);if(d<bd){bd=d;best=i;}});
+  return {yr:yr,best:best,inside:p[0]>=g.L-6&&p[0]<=g.w-g.R+6&&p[1]>=g.T&&p[1]<=g.h-g.B};
+}
+let CHOVER=null;
+canvas.addEventListener("pointermove",e=>{if(!MODES[mode].chart){CHOVER=null;return;}CHOVER=ptrXY(e);});
+canvas.addEventListener("pointerleave",()=>{CHOVER=null;});
+canvas.addEventListener("click",e=>{
+  if(!MODES[mode].chart) return;
+  const n=cqNear(ptrXY(e));
+  if(n.inside&&n.best>=0){CS2.sel=n.best;cqSide();cqList();MODES.cost.compute();}
+});
 
 /* ---------- mode 6: Cooper Labs ---------- */
 const CL_SITES=[["Syria",34.6,37.6,"Dry inland sky","Radio now, laser-ready pad"],["Jordan",30.3,36.1,"Dry desert sky","Radio and laser"],["Greece",38.0,23.7,"Mixed, cloudier winters","Radio, laser with partners"],["Cyprus",35.0,33.2,"Mixed","Radio first"],["Egypt",26.5,32.0,"Dry desert sky","Radio and laser"],["Iraq",33.3,44.4,"Dry, spring dust","Radio first"],["Morocco",31.6,-7.9,"Dry","Radio and laser"],["Maldives",4.2,73.5,"Cloudy, equatorial","Radio for equatorial orbits"],["Ecuador",-0.2,-78.5,"Cloudy, equatorial","Radio for equatorial orbits"]];
